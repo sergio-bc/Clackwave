@@ -5,10 +5,10 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
-        <!-- highestAvailable so Raw Input still reaches the app while an elevated
-             window (Task Manager, admin cmd/PowerShell) has focus. Non-admin users
-             keep running normally. -->
-        <requestedExecutionLevel level="highestAvailable" uiAccess="false"/>
+        <!-- asInvoker keeps the app launchable without UAC prompts; it offers an
+             explicit "Restart as administrator" action instead, and the autostart
+             scheduled task runs it elevated at logon. -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
       </requestedPrivileges>
     </security>
   </trustInfo>

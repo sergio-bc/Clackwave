@@ -196,6 +196,7 @@ enum Target {
     Key(u16),
     Pack(usize),
     Autostart,
+    Elevate,
     Language(Language),
     CreditsOpen,
     Quit,
@@ -244,6 +245,8 @@ struct Layout {
     language_btns: [RectF; 3],
     quit_btn: RectF,
     engine_card: RectF,
+    admin_card: RectF,
+    admin_btn: RectF,
     about_card: RectF,
     privacy_card: RectF,
     modal: RectF,
@@ -342,6 +345,8 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
     let autostart_row = RectF::new(autostart_card.x + 24.0, autostart_card.y + 16.0, autostart_card.w - 48.0, 28.0);
     let autostart_toggle = RectF::new(autostart_card.right() - 24.0 - 38.0, autostart_row.y + 4.0, 38.0, 20.0);
     let engine_card = RectF::new(content_x, autostart_card.bottom() + 14.0, content_w, 170.0);
+    let admin_card = RectF::new(content_x, engine_card.bottom() + 14.0, content_w, 64.0);
+    let admin_btn = RectF::new(admin_card.right() - 24.0 - 210.0, admin_card.y + 16.0, 210.0, 32.0);
 
     // About.
     let about_card = RectF::new(content_x, body_top, content_w, 128.0);
@@ -350,7 +355,7 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
 
     let content_height = match page {
         Page::Home => cards_bottom + scroll_y + 40.0,
-        Page::Settings => engine_card.bottom() + scroll_y + 40.0,
+        Page::Settings => admin_card.bottom() + scroll_y + 40.0,
         Page::About => quit_btn.bottom() + scroll_y + 40.0,
     };
     let max_scroll = (content_height - h).max(0.0);
@@ -378,6 +383,7 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
             targets.push((language_btns[1], Target::Language(Language::English)));
             targets.push((language_btns[2], Target::Language(Language::Spanish)));
             targets.push((autostart_row, Target::Autostart));
+            targets.push((admin_btn, Target::Elevate));
         }
         Page::About => {
             targets.push((quit_btn, Target::Quit));
@@ -387,7 +393,7 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
         w, h, main_view, content_x, content_w, header_title_y, nav_items, hero, preview_btn,
         kb_panel, keys, packs_title_y, cards, card_w, content_height, max_scroll, volume_card, volume_track,
         volume_slider, language_card, autostart_card, autostart_row, autostart_toggle, language_btns,
-        quit_btn, engine_card, about_card, privacy_card, modal, modal_close, modal_site,
+        quit_btn, engine_card, admin_card, admin_btn, about_card, privacy_card, modal, modal_close, modal_site,
         modal_done, targets,
     }
 }
@@ -2088,7 +2094,4 @@ impl Ui {
         self.gfx.text(g, "Open mechvibes.com", sb, 10.8, true, text_on(accent), Align::Center, true);
 
         self.gfx.fill_round(g, db, 10.0, if done_hot { 0x2C3345 } else { 0x242A38 });
-        self.gfx.stroke_round(g, RectF::new(db.x + 0.5, db.y + 0.5, db.w - 1.0, db.h - 1.0), 9.5, if done_hot { C_BORDER_HI } else { 0x343C4E }, 1.0);
-        self.gfx.text(g, "Close", db, 10.8, true, if done_hot { C_TEXT } else { C_TEXT_SOFT }, Align::Center, true);
-    }
-}
+       

@@ -162,3 +162,17 @@ pub fn open_url(hwnd: HWND, url: &str) -> bool {
     let result = unsafe { ShellExecuteW(hwnd, op.as_ptr(), target.as_ptr(), ptr::null(), ptr::null(), 1) };
     result as isize > 32
 }
+
+/// True when the process runs with an elevated (administrator) token.
+pub fn is_elevated() -> bool {
+    unsafe { windows_sys::Win32::UI::Shell::IsUserAnAdmin() != 0 }
+}
+
+/// Relaunches the app elevated through the UAC consent dialog ("runas" verb).
+/// Returns true only when the elevated process was actually created.
+pub fn restart_elevated(exe_path: &str) -> bool {
+    let op = wide("runas");
+    let target = wide(exe_path);
+    let result = unsafe { ShellExecuteW(ptr::null_mut(), op.as_ptr(), target.as_ptr(), ptr::null(), ptr::null(), 1) };
+    result as isize > 32
+}
