@@ -59,6 +59,7 @@ struct Cli {
     report: Option<PathBuf>,
     shot: Option<PathBuf>,
     shot_page: Option<String>,
+    elevated_relaunch: bool,
     version: bool,
     help: bool,
 }
@@ -93,6 +94,7 @@ fn parse_cli() -> Result<Cli, String> {
                 let v = args.next().ok_or("--shot-page needs a page name")?;
                 cli.shot_page = Some(v);
             }
+            "--elevated-relaunch" => cli.elevated_relaunch = true,
             other => return Err(format!("unknown option: {other}")),
         }
     }
@@ -126,6 +128,7 @@ fn print_help() {
          \t--report <file>       With --selftest: write the JSON report to <file>\n\
          \t--shot <file>         Testing: render one frame offscreen to a PNG and exit (no window shown)\n\
          \t--shot-page <name>    With --shot: page to render (home, settings, about, credits)\n\
+         \t--elevated-relaunch   Internal: wait for the previous instance to exit (admin restart)\n\
          \t--allow-injected      Testing only: also listen to software-injected keystrokes\n\
          \t--version             Print the version and exit\n\
          \t--help                Print this help and exit\n\
@@ -139,35 +142,44 @@ fn print_help() {
 /// Returns Ok(true) when this process is the primary instance, Ok(false) when another instance
 /// was found and asked to show its window, or Err when the named mutex could not be created.
 #[cfg(windows)]
-fn acquire_single_instance() -> Result<bool, String> {
+fn acquire_single_instance(relaunch: bool) -> Result<bool, String> {
     use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
     use windows_sys::Win32::System::Threading::CreateMutexW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW};
     unsafe {
         let name = win::wide("Local\\Clackwave.SingleInstance");
-        let mutex = CreateMutexW(ptr::null(), 0, name.as_ptr());
-        if mutex.is_null() {
-            return Err(format!("CreateMutexW failed: {}", std::io::Error::last_os_error()));
-        }
-        if GetLastError() == ERROR_ALREADY_EXISTS {
-            // Ask the running copy to show its window; retry for ~3 s while a cold first instance
-            // finishes audio initialization and creates its window.
-            let class = win::wide(win::WINDOW_CLASS);
-            let mut hwnd = ptr::null_mut();
-            for _ in 0..75 {
-                hwnd = FindWindowW(class.as_ptr(), ptr::null());
-                if !hwnd.is_null() {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(40));
+        // On an elevation relaunch the previous instance quits as soon as the elevated
+        // process exists, so wait for the mutex instead of asking it to show a window
+        // (the old behavior made the elevated copy exit and the app vanished).
+        let attempts = if relaunch { 200 } else { 1 };
+        for attempt in 0..attempts {
+            let mutex = CreateMutexW(ptr::null(), 0, name.as_ptr());
+            if mutex.is_null() {
+                return Err(format!("CreateMutexW failed: {}", std::io::Error::last_os_error()));
             }
-            if !hwnd.is_null() {
-                PostMessageW(hwnd, win::show_message_id(), 0, 0);
+            if GetLastError() != ERROR_ALREADY_EXISTS {
+                return Ok(true);
             }
             CloseHandle(mutex);
-            return Ok(false);
+            if attempt + 1 < attempts {
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
         }
-        Ok(true)
+        // Another copy is genuinely running: ask it to show its window; retry for ~3 s
+        // while a cold first instance finishes audio initialization and creates it.
+        let class = win::wide(win::WINDOW_CLASS);
+        let mut hwnd = ptr::null_mut();
+        for _ in 0..75 {
+            hwnd = FindWindowW(class.as_ptr(), ptr::null());
+            if !hwnd.is_null() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
+        if !hwnd.is_null() {
+            PostMessageW(hwnd, win::show_message_id(), 0, 0);
+        }
+        Ok(false)
     }
 }
 
@@ -246,7 +258,7 @@ fn main() {
     // Headless renders (--shot) never show a window, so they bypass the guard on purpose.
     #[cfg(windows)]
     if cli.shot.is_none() {
-        match acquire_single_instance() {
+        match acquire_single_instance(cli.elevated_relaunch) {
             Ok(true) => {}
             Ok(false) => return,
             Err(e) => eprintln!("Clackwave: single-instance guard unavailable ({e}); continuing."),

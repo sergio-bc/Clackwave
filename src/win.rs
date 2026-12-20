@@ -169,10 +169,13 @@ pub fn is_elevated() -> bool {
 }
 
 /// Relaunches the app elevated through the UAC consent dialog ("runas" verb).
+/// The child is told to wait for this instance's single-instance mutex instead of
+/// asking it to show a window, so the app survives the handover.
 /// Returns true only when the elevated process was actually created.
 pub fn restart_elevated(exe_path: &str) -> bool {
     let op = wide("runas");
     let target = wide(exe_path);
-    let result = unsafe { ShellExecuteW(ptr::null_mut(), op.as_ptr(), target.as_ptr(), ptr::null(), ptr::null(), 1) };
+    let params = wide("--elevated-relaunch");
+    let result = unsafe { ShellExecuteW(ptr::null_mut(), op.as_ptr(), target.as_ptr(), params.as_ptr(), ptr::null(), 1) };
     result as isize > 32
 }
