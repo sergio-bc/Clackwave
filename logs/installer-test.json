@@ -1,0 +1,82 @@
+﻿{
+    "test":  "clackwave-installer-test",
+    "pass":  true,
+    "timestamp":  "2026-12-19T17:21:52.6455231+01:00",
+    "setup_exe":  "D:\\AI\\Custom Mechakeys\\dist\\Clackwave-1.1.0-Setup-x64.exe",
+    "setup_sha256":  "14CC4B0C3944994D685DE5CEBBCF2B425900405B0A91CDF7F5A006C37A11AC6B",
+    "install_dir":  "D:\\Temp\\Clackwave-install-test",
+    "checks_total":  14,
+    "checks_failed":  0,
+    "checks":  [
+                   {
+                       "name":  "setup_version_1.1.0",
+                       "pass":  true,
+                       "detail":  "setup file version=1.1.0                product=1.1.0                                             "
+                   },
+                   {
+                       "name":  "silent_install_succeeds",
+                       "pass":  true,
+                       "detail":  "exit=0 missing="
+                   },
+                   {
+                       "name":  "installed_exe_matches_dist",
+                       "pass":  true,
+                       "detail":  "version=1.1.0 product=Clackwave sha_match=True"
+                   },
+                   {
+                       "name":  "uninstall_entry_registered",
+                       "pass":  true,
+                       "detail":  "DisplayName=Clackwave 1.1.0 DisplayVersion=1.1.0"
+                   },
+                   {
+                       "name":  "uninstaller_present",
+                       "pass":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "name":  "installed_selftest_passes",
+                       "pass":  true,
+                       "detail":  "exit=0 report=D:\\AI\\Custom Mechakeys\\logs\\installer\\installed-selftest.json"
+                   },
+                   {
+                       "name":  "installed_ui_smoke_passes",
+                       "pass":  true,
+                       "detail":  "exit=0 report=D:\\AI\\Custom Mechakeys\\logs\\ui-smoke-installed.json"
+                   },
+                   {
+                       "name":  "installed_app_launches_interactively",
+                       "pass":  true,
+                       "detail":  "hwnd=2361400 pid=20936"
+                   },
+                   {
+                       "name":  "reinstall_closes_running_app_and_replaces_files",
+                       "pass":  true,
+                       "detail":  "setup_exit=0 app_closed=True window_gone=True"
+                   },
+                   {
+                       "name":  "upgrade_preserves_user_settings",
+                       "pass":  true,
+                       "detail":  "settings=D:\\AI\\Custom Mechakeys\\temp\\qa\\ui-smoke-installed-data\\settings.ini unchanged=True"
+                   },
+                   {
+                       "name":  "uninstall_removes_program_and_uninstaller",
+                       "pass":  true,
+                       "detail":  "exe_gone=True unins_gone=True dir_items_left=0"
+                   },
+                   {
+                       "name":  "uninstall_removes_uninstall_entry",
+                       "pass":  true,
+                       "detail":  "DisplayName="
+                   },
+                   {
+                       "name":  "uninstall_removes_start_with_windows_value",
+                       "pass":  true,
+                       "detail":  "run_value="
+                   },
+                   {
+                       "name":  "uninstall_keeps_user_settings",
+                       "pass":  true,
+                       "detail":  "settings_path=D:\\AI\\Custom Mechakeys\\temp\\qa\\ui-smoke-installed-data\\settings.ini"
+                   }
+               ]
+}

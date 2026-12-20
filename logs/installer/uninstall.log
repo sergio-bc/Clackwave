@@ -1,0 +1,48 @@
+﻿2026-12-19 17:21:50.721   Log opened. (Time zone: UTC+01:00)
+2026-12-19 17:21:50.721   Setup version: Inno Setup version 7.1.1 (32-bit)
+2026-12-19 17:21:50.721   Original Uninstall EXE: D:\Temp\Clackwave-install-test\unins000.exe
+2026-12-19 17:21:50.721   Uninstall DAT: D:\Temp\Clackwave-install-test\unins000.dat
+2026-12-19 17:21:50.721   Current Uninstall EXE: D:\Temp\is-YY9OLXSKML-uninstall.tmp\_unins.tmp
+2026-12-19 17:21:50.721   Uninstall command line: /SECONDPHASE="D:\Temp\Clackwave-install-test\unins000.exe" /FIRSTPHASEWND=$8207AE /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="D:\AI\Custom Mechakeys\logs\installer\uninstall.log" 
+2026-12-19 17:21:50.722   Windows version: 10.0.26300
+2026-12-19 17:21:50.722   Windows architecture: x64 (64-bit)
+2026-12-19 17:21:50.722   Machine types supported by system: x86 x64
+2026-12-19 17:21:50.722   User privileges: None
+2026-12-19 17:21:50.774   Administrative install mode: No
+2026-12-19 17:21:50.774   Install mode root key: HKEY_CURRENT_USER
+2026-12-19 17:21:50.774   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-12-19 17:21:50.774   Cleaning up any residual temporary files from previous Uninstall runs.
+2026-12-19 17:21:50.780   Deleted file: D:\Temp\is-SRRERG6AT9-uninstall.tmp\_unins.tmp
+2026-12-19 17:21:50.780   Cleanup finished (2 directories found, 2 directories checked, 1 files deleted).
+2026-12-19 17:21:50.783   Created temporary directory: D:\Temp\is-8AXP3RJKJA.tmp
+2026-12-19 17:21:50.784   -- DLL function import --
+2026-12-19 17:21:50.784   Function and DLL name: FindWindowW@user32.dll
+2026-12-19 17:21:50.784   Importing the DLL function. Dest DLL name: user32.dll
+2026-12-19 17:21:50.784   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 17:21:50.784   -- DLL function import --
+2026-12-19 17:21:50.784   Function and DLL name: PostMessageW@user32.dll
+2026-12-19 17:21:50.784   Importing the DLL function. Dest DLL name: user32.dll
+2026-12-19 17:21:50.784   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 17:21:50.826   Starting the uninstallation process.
+2026-12-19 17:21:50.827   Deleting registry key: HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7A1D3E5-2C4F-4E6A-8B9D-0F1E2D3C4B5A}_is1
+2026-12-19 17:21:51.055   Deleting file: \\?\C:\Users\serbu\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Uninstall Clackwave.lnk
+2026-12-19 17:21:51.100   Deleting file: \\?\C:\Users\serbu\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Clackwave.lnk
+2026-12-19 17:21:51.101   Deleting file: \\?\D:\Temp\Clackwave-install-test\licenses\Apache-2.0.txt
+2026-12-19 17:21:51.102   Deleting file: \\?\D:\Temp\Clackwave-install-test\licenses\THIRD-PARTY-NOTICES.txt
+2026-12-19 17:21:51.102   Deleting file: \\?\D:\Temp\Clackwave-install-test\licenses\MIT.txt
+2026-12-19 17:21:51.102   Deleting file: \\?\D:\Temp\Clackwave-install-test\licenses\CC-BY-4.0.txt
+2026-12-19 17:21:51.104   Deleting file: \\?\D:\Temp\Clackwave-install-test\LICENSE.txt
+2026-12-19 17:21:51.104   Deleting file: \\?\D:\Temp\Clackwave-install-test\CREDITS.md
+2026-12-19 17:21:51.104   Deleting file: \\?\D:\Temp\Clackwave-install-test\README.txt
+2026-12-19 17:21:51.105   Deleting file: \\?\D:\Temp\Clackwave-install-test\Clackwave.exe
+2026-12-19 17:21:51.114   Deleting registry key: HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7A1D3E5-2C4F-4E6A-8B9D-0F1E2D3C4B5A}_is1
+2026-12-19 17:21:51.126   Deleting directory: \\?\D:\Temp\Clackwave-install-test\licenses
+2026-12-19 17:21:51.127   Deleting directory: \\?\D:\Temp\Clackwave-install-test
+2026-12-19 17:21:51.127   Failed to delete directory (145). Will retry later.
+2026-12-19 17:21:51.127   Deleting Uninstall data files.
+2026-12-19 17:21:51.127   Creating "_unins-done.tmp" file.
+2026-12-19 17:21:51.664   Deleting directory: \\?\D:\Temp\Clackwave-install-test
+2026-12-19 17:21:51.784   Uninstallation process succeeded.
+2026-12-19 17:21:51.784   Removed all? Yes
+2026-12-19 17:21:51.784   Need to restart Windows? No
+2026-12-19 17:21:51.789   Log closed.

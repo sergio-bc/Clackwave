@@ -1,0 +1,270 @@
+{
+  "artifact_tar": "Clackwave-1.1.0-linux-x64.tar.gz",
+  "artifact_deb": "Clackwave-1.1.0-linux-x64.deb",
+  "version": "1.1.0",
+  "checks_total": 52,
+  "checks_failed": 0,
+  "overall_pass": true,
+  "results": [
+    {
+      "check": "tar_single_top_folder",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64"
+    },
+    {
+      "check": "tar_has_clackwave",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/clackwave"
+    },
+    {
+      "check": "tar_has_install.sh",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/install.sh"
+    },
+    {
+      "check": "tar_has_uninstall.sh",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/uninstall.sh"
+    },
+    {
+      "check": "tar_has_clackwave.desktop.template",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/clackwave.desktop.template"
+    },
+    {
+      "check": "tar_has_clackwave.png",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/clackwave.png"
+    },
+    {
+      "check": "tar_has_portable.flag",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/portable.flag"
+    },
+    {
+      "check": "tar_has_README-linux.txt",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/README-linux.txt"
+    },
+    {
+      "check": "tar_has_CREDITS.md",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/CREDITS.md"
+    },
+    {
+      "check": "tar_has_LICENSE",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/LICENSE"
+    },
+    {
+      "check": "tar_has_license_CC-BY-4.0.txt",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/licenses/CC-BY-4.0.txt"
+    },
+    {
+      "check": "tar_has_license_MIT.txt",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/licenses/MIT.txt"
+    },
+    {
+      "check": "tar_has_license_Apache-2.0.txt",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/licenses/Apache-2.0.txt"
+    },
+    {
+      "check": "tar_has_license_THIRD-PARTY-NOTICES.txt",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/licenses/THIRD-PARTY-NOTICES.txt"
+    },
+    {
+      "check": "tar_has_license_DejaVu-Fonts-License.txt",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64/licenses/DejaVu-Fonts-License.txt"
+    },
+    {
+      "check": "tar_binary_elf_magic",
+      "ok": true,
+      "detail": "ELF magic"
+    },
+    {
+      "check": "tar_binary_exec_mode",
+      "ok": true,
+      "detail": "0o755"
+    },
+    {
+      "check": "tar_install.sh_exec_and_lf",
+      "ok": true,
+      "detail": "mode=0o755"
+    },
+    {
+      "check": "tar_uninstall.sh_exec_and_lf",
+      "ok": true,
+      "detail": "mode=0o755"
+    },
+    {
+      "check": "tar_desktop_template_Type",
+      "ok": true,
+      "detail": "Type=Application"
+    },
+    {
+      "check": "tar_desktop_template_Name",
+      "ok": true,
+      "detail": "Name=Clackwave"
+    },
+    {
+      "check": "tar_desktop_template_Exec",
+      "ok": true,
+      "detail": "Exec=@EXEC@"
+    },
+    {
+      "check": "tar_desktop_template_Icon",
+      "ok": true,
+      "detail": "Icon=clackwave"
+    },
+    {
+      "check": "tar_desktop_template_Terminal",
+      "ok": true,
+      "detail": "Terminal=false"
+    },
+    {
+      "check": "tar_desktop_template_no_lf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "tar_icon_png",
+      "ok": true,
+      "detail": "12901 bytes"
+    },
+    {
+      "check": "tar_fixed_owner_and_mtime",
+      "ok": true,
+      "detail": "uid/gid 0, single mtime"
+    },
+    {
+      "check": "tar_gzip_mtime_zero",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "deb_ar_members_order",
+      "ok": true,
+      "detail": "debian-binary,control.tar.gz,data.tar.gz"
+    },
+    {
+      "check": "deb_debian_binary",
+      "ok": true,
+      "detail": "b'2.0\\n'"
+    },
+    {
+      "check": "deb_control_Package",
+      "ok": true,
+      "detail": "Package: clackwave"
+    },
+    {
+      "check": "deb_control_Version",
+      "ok": true,
+      "detail": "Version: 1.1.0"
+    },
+    {
+      "check": "deb_control_Architecture",
+      "ok": true,
+      "detail": "Architecture: amd64"
+    },
+    {
+      "check": "deb_control_depends_glibc",
+      "ok": true,
+      "detail": "Depends: libc6 (>= 2.28)"
+    },
+    {
+      "check": "deb_control_description",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "deb_usr_bin_clackwave",
+      "ok": true,
+      "detail": "47095240 bytes mode=0o755"
+    },
+    {
+      "check": "deb_binary_identical_to_bundle",
+      "ok": true,
+      "detail": "same binary as tar.gz"
+    },
+    {
+      "check": "deb_desktop_entry",
+      "ok": true,
+      "detail": "Exec=clackwave"
+    },
+    {
+      "check": "deb_icon",
+      "ok": true,
+      "detail": "12901 bytes"
+    },
+    {
+      "check": "deb_doc_README-linux.txt",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/README-linux.txt"
+    },
+    {
+      "check": "deb_doc_CREDITS.md",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/CREDITS.md"
+    },
+    {
+      "check": "deb_doc_LICENSE",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/LICENSE"
+    },
+    {
+      "check": "deb_doc_copyright",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/copyright"
+    },
+    {
+      "check": "deb_license_CC-BY-4.0.txt",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/licenses/CC-BY-4.0.txt"
+    },
+    {
+      "check": "deb_license_MIT.txt",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/licenses/MIT.txt"
+    },
+    {
+      "check": "deb_license_Apache-2.0.txt",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/licenses/Apache-2.0.txt"
+    },
+    {
+      "check": "deb_license_THIRD-PARTY-NOTICES.txt",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/licenses/THIRD-PARTY-NOTICES.txt"
+    },
+    {
+      "check": "deb_license_DejaVu-Fonts-License.txt",
+      "ok": true,
+      "detail": "./usr/share/doc/clackwave/licenses/DejaVu-Fonts-License.txt"
+    },
+    {
+      "check": "deb_no_portable_flag",
+      "ok": true,
+      "detail": "installed package has no portable.flag"
+    },
+    {
+      "check": "deb_control_gzip_mtime_zero",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "deb_data_gzip_mtime_zero",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "sha256sums_match",
+      "ok": true,
+      "detail": "Clackwave-1.1.0-linux-x64.tar.gz, Clackwave-1.1.0-linux-x64.deb"
+    }
+  ]
+}

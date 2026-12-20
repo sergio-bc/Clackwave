@@ -1,0 +1,644 @@
+{
+    "test":  "linux_bundle_verify",
+    "version":  "1.1.0",
+    "timestamp":  "2026-12-19T17:22:50.1627074+01:00",
+    "checks_total":  22,
+    "checks_failed":  0,
+    "overall_pass":  true,
+    "artifacts":  {
+                      "tar_gz":  {
+                                     "name":  "Clackwave-1.1.0-linux-x64.tar.gz",
+                                     "bytes":  34861372,
+                                     "sha256":  "7300cc7744e0cc929c9f1768eda241c77adb611a8bbb53b278f2fd404ed60155"
+                                 },
+                      "deb":  {
+                                  "name":  "Clackwave-1.1.0-linux-x64.deb",
+                                  "bytes":  34857002,
+                                  "sha256":  "25a5c72e7c3fd8bba7b57b2582e1f9ba1f057ec728faf142750e04b607c480d2"
+                              }
+                  },
+    "checks":  [
+                   {
+                       "check":  "python_archive_checks",
+                       "ok":  true,
+                       "detail":  "exit=0"
+                   },
+                   {
+                       "check":  "extracted_bundle_binary_present",
+                       "ok":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "check":  "extracted_deb_binary_present",
+                       "ok":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "check":  "bundle_and_deb_binary_identical",
+                       "ok":  true,
+                       "detail":  "931df95d426463db9e489303354ce55b7018b6fefb93d5b88801d792a2da03e0"
+                   },
+                   {
+                       "check":  "elf_format_elf64_x86_64",
+                       "ok":  true,
+                       "detail":  "llvm-readobj --file-headers"
+                   },
+                   {
+                       "check":  "elf_type_pie_shared_object",
+                       "ok":  true,
+                       "detail":  "PIE"
+                   },
+                   {
+                       "check":  "elf_has_pt_interp",
+                       "ok":  true,
+                       "detail":  "dynamic executable with interpreter"
+                   },
+                   {
+                       "check":  "elf_interp_path",
+                       "ok":  true,
+                       "detail":  "/lib64/ld-linux-x86-64.so.2"
+                   },
+                   {
+                       "check":  "elf_needed_libc_only",
+                       "ok":  true,
+                       "detail":  "only glibc runtime libraries in NEEDED"
+                   },
+                   {
+                       "check":  "elf_dlopen_pulse_name",
+                       "ok":  true,
+                       "detail":  "dlopen(\"libpulse-simple.so.0\")"
+                   },
+                   {
+                       "check":  "elf_dlopen_alsa_name",
+                       "ok":  true,
+                       "detail":  "dlopen(\"libasound.so.2\")"
+                   },
+                   {
+                       "check":  "elf_no_libxcb_dependency",
+                       "ok":  true,
+                       "detail":  "pure-Rust X11 connection"
+                   },
+                   {
+                       "check":  "elf_glibc_requirement_le_2_28",
+                       "ok":  true,
+                       "detail":  "max GLIBC_2.28"
+                   },
+                   {
+                       "check":  "elf_embedded_font_marker",
+                       "ok":  true,
+                       "detail":  "binary size 47,095,240 bytes"
+                   },
+                   {
+                       "check":  "msys_bash_available",
+                       "ok":  true,
+                       "detail":  "D:\\AI\\tools\\msys64\\usr\\bin\\bash.exe"
+                   },
+                   {
+                       "check":  "bash_syntax_install.sh",
+                       "ok":  true,
+                       "detail":  "bash -n exit=0 "
+                   },
+                   {
+                       "check":  "bash_syntax_uninstall.sh",
+                       "ok":  true,
+                       "detail":  "bash -n exit=0 "
+                   },
+                   {
+                       "check":  "install_sh_help_runs",
+                       "ok":  true,
+                       "detail":  "exit=0"
+                   },
+                   {
+                       "check":  "uninstall_sh_help_runs",
+                       "ok":  true,
+                       "detail":  "exit=0"
+                   },
+                   {
+                       "check":  "dist_sha256sums_txt",
+                       "ok":  true,
+                       "detail":  "standard sha256sum format"
+                   },
+                   {
+                       "check":  "tar_size_reasonable",
+                       "ok":  true,
+                       "detail":  "34,861,372 bytes"
+                   },
+                   {
+                       "check":  "deb_size_reasonable",
+                       "ok":  true,
+                       "detail":  "34,857,002 bytes"
+                   }
+               ],
+    "python_checks":  [
+                          {
+                              "Exception":  {
+                                                "SerializedRemoteException":  null,
+                                                "SerializedRemoteInvocationInfo":  null,
+                                                "ErrorRecord":  {
+                                                                    "Exception":  {
+                                                                                      "Message":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:176: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                                                                                      "Data":  {
+
+                                                                                               },
+                                                                                      "InnerException":  null,
+                                                                                      "TargetSite":  null,
+                                                                                      "StackTrace":  null,
+                                                                                      "HelpLink":  null,
+                                                                                      "Source":  null,
+                                                                                      "HResult":  -2146233087
+                                                                                  },
+                                                                    "TargetObject":  null,
+                                                                    "CategoryInfo":  {
+                                                                                         "Category":  0,
+                                                                                         "Activity":  "",
+                                                                                         "Reason":  "ParentContainsErrorRecordException",
+                                                                                         "TargetName":  "",
+                                                                                         "TargetType":  ""
+                                                                                     },
+                                                                    "FullyQualifiedErrorId":  "RuntimeException",
+                                                                    "ErrorDetails":  null,
+                                                                    "InvocationInfo":  null,
+                                                                    "ScriptStackTrace":  null,
+                                                                    "PipelineIterationInfo":  [
+
+                                                                                              ]
+                                                                },
+                                                "WasThrownFromThrowStatement":  false,
+                                                "Message":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:176: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                                                "Data":  {
+
+                                                         },
+                                                "InnerException":  null,
+                                                "TargetSite":  null,
+                                                "StackTrace":  null,
+                                                "HelpLink":  null,
+                                                "Source":  null,
+                                                "HResult":  -2146233087
+                                            },
+                              "TargetObject":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:176: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                              "CategoryInfo":  {
+                                                   "Category":  0,
+                                                   "Activity":  "",
+                                                   "Reason":  "RemoteException",
+                                                   "TargetName":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:176: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                                                   "TargetType":  "String"
+                                               },
+                              "FullyQualifiedErrorId":  "NativeCommandError",
+                              "ErrorDetails":  null,
+                              "InvocationInfo":  {
+                                                     "MyCommand":  {
+                                                                       "Path":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Extension":  ".exe",
+                                                                       "Definition":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Source":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Version":  {
+                                                                                       "Major":  3,
+                                                                                       "Minor":  12,
+                                                                                       "Build":  10150,
+                                                                                       "Revision":  1013,
+                                                                                       "MajorRevision":  0,
+                                                                                       "MinorRevision":  1013
+                                                                                   },
+                                                                       "Visibility":  0,
+                                                                       "OutputType":  [
+                                                                                          {
+                                                                                              "Name":  "System.String",
+                                                                                              "Type":  "string",
+                                                                                              "TypeDefinitionAst":  null
+                                                                                          }
+                                                                                      ],
+                                                                       "Name":  "python.exe",
+                                                                       "CommandType":  32,
+                                                                       "ModuleName":  "",
+                                                                       "Module":  null,
+                                                                       "RemotingCapability":  1,
+                                                                       "Parameters":  null,
+                                                                       "ParameterSets":  null
+                                                                   },
+                                                     "BoundParameters":  {
+
+                                                                         },
+                                                     "UnboundArguments":  [
+
+                                                                          ],
+                                                     "ScriptLineNumber":  35,
+                                                     "OffsetInLine":  10,
+                                                     "HistoryId":  -1,
+                                                     "ScriptName":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "Line":  "$pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --deb $deb --version $ver --extract $extractDir --json-out $pyJson 2\u003e\u00261\n",
+                                                     "PositionMessage":  "At D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1:35 char:10\r\n+ $pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --de ...\r\n+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+                                                     "PSScriptRoot":  "D:\\AI\\Custom Mechakeys\\tests",
+                                                     "PSCommandPath":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "InvocationName":  "\u0026",
+                                                     "PipelineLength":  0,
+                                                     "PipelinePosition":  0,
+                                                     "ExpectingInput":  false,
+                                                     "CommandOrigin":  1,
+                                                     "DisplayScriptPosition":  null
+                                                 },
+                              "ScriptStackTrace":  "at \u003cScriptBlock\u003e, D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1: line 35",
+                              "PipelineIterationInfo":  [
+                                                            0,
+                                                            0
+                                                        ],
+                              "writeErrorStream":  true,
+                              "PSMessageDetails":  null
+                          },
+                          {
+                              "Exception":  {
+                                                "SerializedRemoteException":  null,
+                                                "SerializedRemoteInvocationInfo":  null,
+                                                "ErrorRecord":  {
+                                                                    "Exception":  {
+                                                                                      "Message":  "  tf.extractall(tar_dir)",
+                                                                                      "Data":  {
+
+                                                                                               },
+                                                                                      "InnerException":  null,
+                                                                                      "TargetSite":  null,
+                                                                                      "StackTrace":  null,
+                                                                                      "HelpLink":  null,
+                                                                                      "Source":  null,
+                                                                                      "HResult":  -2146233087
+                                                                                  },
+                                                                    "TargetObject":  null,
+                                                                    "CategoryInfo":  {
+                                                                                         "Category":  0,
+                                                                                         "Activity":  "",
+                                                                                         "Reason":  "ParentContainsErrorRecordException",
+                                                                                         "TargetName":  "",
+                                                                                         "TargetType":  ""
+                                                                                     },
+                                                                    "FullyQualifiedErrorId":  "RuntimeException",
+                                                                    "ErrorDetails":  null,
+                                                                    "InvocationInfo":  null,
+                                                                    "ScriptStackTrace":  null,
+                                                                    "PipelineIterationInfo":  [
+
+                                                                                              ]
+                                                                },
+                                                "WasThrownFromThrowStatement":  false,
+                                                "Message":  "  tf.extractall(tar_dir)",
+                                                "Data":  {
+
+                                                         },
+                                                "InnerException":  null,
+                                                "TargetSite":  null,
+                                                "StackTrace":  null,
+                                                "HelpLink":  null,
+                                                "Source":  null,
+                                                "HResult":  -2146233087
+                                            },
+                              "TargetObject":  "  tf.extractall(tar_dir)",
+                              "CategoryInfo":  {
+                                                   "Category":  0,
+                                                   "Activity":  "",
+                                                   "Reason":  "RemoteException",
+                                                   "TargetName":  "  tf.extractall(tar_dir)",
+                                                   "TargetType":  "String"
+                                               },
+                              "FullyQualifiedErrorId":  "NativeCommandErrorMessage",
+                              "ErrorDetails":  null,
+                              "InvocationInfo":  {
+                                                     "MyCommand":  {
+                                                                       "Path":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Extension":  ".exe",
+                                                                       "Definition":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Source":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Version":  {
+                                                                                       "Major":  3,
+                                                                                       "Minor":  12,
+                                                                                       "Build":  10150,
+                                                                                       "Revision":  1013,
+                                                                                       "MajorRevision":  0,
+                                                                                       "MinorRevision":  1013
+                                                                                   },
+                                                                       "Visibility":  0,
+                                                                       "OutputType":  [
+                                                                                          {
+                                                                                              "Name":  "System.String",
+                                                                                              "Type":  "string",
+                                                                                              "TypeDefinitionAst":  null
+                                                                                          }
+                                                                                      ],
+                                                                       "Name":  "python.exe",
+                                                                       "CommandType":  32,
+                                                                       "ModuleName":  "",
+                                                                       "Module":  null,
+                                                                       "RemotingCapability":  1,
+                                                                       "Parameters":  null,
+                                                                       "ParameterSets":  null
+                                                                   },
+                                                     "BoundParameters":  {
+
+                                                                         },
+                                                     "UnboundArguments":  [
+
+                                                                          ],
+                                                     "ScriptLineNumber":  35,
+                                                     "OffsetInLine":  10,
+                                                     "HistoryId":  -1,
+                                                     "ScriptName":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "Line":  "$pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --deb $deb --version $ver --extract $extractDir --json-out $pyJson 2\u003e\u00261\n",
+                                                     "PositionMessage":  "At D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1:35 char:10\r\n+ $pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --de ...\r\n+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+                                                     "PSScriptRoot":  "D:\\AI\\Custom Mechakeys\\tests",
+                                                     "PSCommandPath":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "InvocationName":  "\u0026",
+                                                     "PipelineLength":  0,
+                                                     "PipelinePosition":  0,
+                                                     "ExpectingInput":  false,
+                                                     "CommandOrigin":  1,
+                                                     "DisplayScriptPosition":  null
+                                                 },
+                              "ScriptStackTrace":  "at \u003cScriptBlock\u003e, D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1: line 35",
+                              "PipelineIterationInfo":  [
+                                                            0,
+                                                            0
+                                                        ],
+                              "writeErrorStream":  true,
+                              "PSMessageDetails":  null
+                          },
+                          {
+                              "Exception":  {
+                                                "SerializedRemoteException":  null,
+                                                "SerializedRemoteInvocationInfo":  null,
+                                                "ErrorRecord":  {
+                                                                    "Exception":  {
+                                                                                      "Message":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:178: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                                                                                      "Data":  {
+
+                                                                                               },
+                                                                                      "InnerException":  null,
+                                                                                      "TargetSite":  null,
+                                                                                      "StackTrace":  null,
+                                                                                      "HelpLink":  null,
+                                                                                      "Source":  null,
+                                                                                      "HResult":  -2146233087
+                                                                                  },
+                                                                    "TargetObject":  null,
+                                                                    "CategoryInfo":  {
+                                                                                         "Category":  0,
+                                                                                         "Activity":  "",
+                                                                                         "Reason":  "ParentContainsErrorRecordException",
+                                                                                         "TargetName":  "",
+                                                                                         "TargetType":  ""
+                                                                                     },
+                                                                    "FullyQualifiedErrorId":  "RuntimeException",
+                                                                    "ErrorDetails":  null,
+                                                                    "InvocationInfo":  null,
+                                                                    "ScriptStackTrace":  null,
+                                                                    "PipelineIterationInfo":  [
+
+                                                                                              ]
+                                                                },
+                                                "WasThrownFromThrowStatement":  false,
+                                                "Message":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:178: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                                                "Data":  {
+
+                                                         },
+                                                "InnerException":  null,
+                                                "TargetSite":  null,
+                                                "StackTrace":  null,
+                                                "HelpLink":  null,
+                                                "Source":  null,
+                                                "HResult":  -2146233087
+                                            },
+                              "TargetObject":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:178: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                              "CategoryInfo":  {
+                                                   "Category":  0,
+                                                   "Activity":  "",
+                                                   "Reason":  "RemoteException",
+                                                   "TargetName":  "D:\\AI\\Custom Mechakeys\\scripts\\linux\\verify_packages.py:178: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.",
+                                                   "TargetType":  "String"
+                                               },
+                              "FullyQualifiedErrorId":  "NativeCommandErrorMessage",
+                              "ErrorDetails":  null,
+                              "InvocationInfo":  {
+                                                     "MyCommand":  {
+                                                                       "Path":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Extension":  ".exe",
+                                                                       "Definition":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Source":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Version":  {
+                                                                                       "Major":  3,
+                                                                                       "Minor":  12,
+                                                                                       "Build":  10150,
+                                                                                       "Revision":  1013,
+                                                                                       "MajorRevision":  0,
+                                                                                       "MinorRevision":  1013
+                                                                                   },
+                                                                       "Visibility":  0,
+                                                                       "OutputType":  [
+                                                                                          {
+                                                                                              "Name":  "System.String",
+                                                                                              "Type":  "string",
+                                                                                              "TypeDefinitionAst":  null
+                                                                                          }
+                                                                                      ],
+                                                                       "Name":  "python.exe",
+                                                                       "CommandType":  32,
+                                                                       "ModuleName":  "",
+                                                                       "Module":  null,
+                                                                       "RemotingCapability":  1,
+                                                                       "Parameters":  null,
+                                                                       "ParameterSets":  null
+                                                                   },
+                                                     "BoundParameters":  {
+
+                                                                         },
+                                                     "UnboundArguments":  [
+
+                                                                          ],
+                                                     "ScriptLineNumber":  35,
+                                                     "OffsetInLine":  10,
+                                                     "HistoryId":  -1,
+                                                     "ScriptName":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "Line":  "$pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --deb $deb --version $ver --extract $extractDir --json-out $pyJson 2\u003e\u00261\n",
+                                                     "PositionMessage":  "At D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1:35 char:10\r\n+ $pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --de ...\r\n+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+                                                     "PSScriptRoot":  "D:\\AI\\Custom Mechakeys\\tests",
+                                                     "PSCommandPath":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "InvocationName":  "\u0026",
+                                                     "PipelineLength":  0,
+                                                     "PipelinePosition":  0,
+                                                     "ExpectingInput":  false,
+                                                     "CommandOrigin":  1,
+                                                     "DisplayScriptPosition":  null
+                                                 },
+                              "ScriptStackTrace":  "at \u003cScriptBlock\u003e, D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1: line 35",
+                              "PipelineIterationInfo":  [
+                                                            0,
+                                                            0
+                                                        ],
+                              "writeErrorStream":  true,
+                              "PSMessageDetails":  null
+                          },
+                          {
+                              "Exception":  {
+                                                "SerializedRemoteException":  null,
+                                                "SerializedRemoteInvocationInfo":  null,
+                                                "ErrorRecord":  {
+                                                                    "Exception":  {
+                                                                                      "Message":  "  tf.extractall(deb_dir)",
+                                                                                      "Data":  {
+
+                                                                                               },
+                                                                                      "InnerException":  null,
+                                                                                      "TargetSite":  null,
+                                                                                      "StackTrace":  null,
+                                                                                      "HelpLink":  null,
+                                                                                      "Source":  null,
+                                                                                      "HResult":  -2146233087
+                                                                                  },
+                                                                    "TargetObject":  null,
+                                                                    "CategoryInfo":  {
+                                                                                         "Category":  0,
+                                                                                         "Activity":  "",
+                                                                                         "Reason":  "ParentContainsErrorRecordException",
+                                                                                         "TargetName":  "",
+                                                                                         "TargetType":  ""
+                                                                                     },
+                                                                    "FullyQualifiedErrorId":  "RuntimeException",
+                                                                    "ErrorDetails":  null,
+                                                                    "InvocationInfo":  null,
+                                                                    "ScriptStackTrace":  null,
+                                                                    "PipelineIterationInfo":  [
+
+                                                                                              ]
+                                                                },
+                                                "WasThrownFromThrowStatement":  false,
+                                                "Message":  "  tf.extractall(deb_dir)",
+                                                "Data":  {
+
+                                                         },
+                                                "InnerException":  null,
+                                                "TargetSite":  null,
+                                                "StackTrace":  null,
+                                                "HelpLink":  null,
+                                                "Source":  null,
+                                                "HResult":  -2146233087
+                                            },
+                              "TargetObject":  "  tf.extractall(deb_dir)",
+                              "CategoryInfo":  {
+                                                   "Category":  0,
+                                                   "Activity":  "",
+                                                   "Reason":  "RemoteException",
+                                                   "TargetName":  "  tf.extractall(deb_dir)",
+                                                   "TargetType":  "String"
+                                               },
+                              "FullyQualifiedErrorId":  "NativeCommandErrorMessage",
+                              "ErrorDetails":  null,
+                              "InvocationInfo":  {
+                                                     "MyCommand":  {
+                                                                       "Path":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Extension":  ".exe",
+                                                                       "Definition":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Source":  "C:\\Users\\serbu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                                                                       "Version":  {
+                                                                                       "Major":  3,
+                                                                                       "Minor":  12,
+                                                                                       "Build":  10150,
+                                                                                       "Revision":  1013,
+                                                                                       "MajorRevision":  0,
+                                                                                       "MinorRevision":  1013
+                                                                                   },
+                                                                       "Visibility":  0,
+                                                                       "OutputType":  [
+                                                                                          {
+                                                                                              "Name":  "System.String",
+                                                                                              "Type":  "string",
+                                                                                              "TypeDefinitionAst":  null
+                                                                                          }
+                                                                                      ],
+                                                                       "Name":  "python.exe",
+                                                                       "CommandType":  32,
+                                                                       "ModuleName":  "",
+                                                                       "Module":  null,
+                                                                       "RemotingCapability":  1,
+                                                                       "Parameters":  null,
+                                                                       "ParameterSets":  null
+                                                                   },
+                                                     "BoundParameters":  {
+
+                                                                         },
+                                                     "UnboundArguments":  [
+
+                                                                          ],
+                                                     "ScriptLineNumber":  35,
+                                                     "OffsetInLine":  10,
+                                                     "HistoryId":  -1,
+                                                     "ScriptName":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "Line":  "$pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --deb $deb --version $ver --extract $extractDir --json-out $pyJson 2\u003e\u00261\n",
+                                                     "PositionMessage":  "At D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1:35 char:10\r\n+ $pyOut = \u0026 python -B scripts\\linux\\verify_packages.py --tar $tar --de ...\r\n+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+                                                     "PSScriptRoot":  "D:\\AI\\Custom Mechakeys\\tests",
+                                                     "PSCommandPath":  "D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1",
+                                                     "InvocationName":  "\u0026",
+                                                     "PipelineLength":  0,
+                                                     "PipelinePosition":  0,
+                                                     "ExpectingInput":  false,
+                                                     "CommandOrigin":  1,
+                                                     "DisplayScriptPosition":  null
+                                                 },
+                              "ScriptStackTrace":  "at \u003cScriptBlock\u003e, D:\\AI\\Custom Mechakeys\\tests\\verify_linux_bundle.ps1: line 35",
+                              "PipelineIterationInfo":  [
+                                                            0,
+                                                            0
+                                                        ],
+                              "writeErrorStream":  true,
+                              "PSMessageDetails":  null
+                          },
+                          "PASS tar_single_top_folder - Clackwave-1.1.0-linux-x64",
+                          "PASS tar_has_clackwave - Clackwave-1.1.0-linux-x64/clackwave",
+                          "PASS tar_has_install.sh - Clackwave-1.1.0-linux-x64/install.sh",
+                          "PASS tar_has_uninstall.sh - Clackwave-1.1.0-linux-x64/uninstall.sh",
+                          "PASS tar_has_clackwave.desktop.template - Clackwave-1.1.0-linux-x64/clackwave.desktop.template",
+                          "PASS tar_has_clackwave.png - Clackwave-1.1.0-linux-x64/clackwave.png",
+                          "PASS tar_has_portable.flag - Clackwave-1.1.0-linux-x64/portable.flag",
+                          "PASS tar_has_README-linux.txt - Clackwave-1.1.0-linux-x64/README-linux.txt",
+                          "PASS tar_has_CREDITS.md - Clackwave-1.1.0-linux-x64/CREDITS.md",
+                          "PASS tar_has_LICENSE - Clackwave-1.1.0-linux-x64/LICENSE",
+                          "PASS tar_has_license_CC-BY-4.0.txt - Clackwave-1.1.0-linux-x64/licenses/CC-BY-4.0.txt",
+                          "PASS tar_has_license_MIT.txt - Clackwave-1.1.0-linux-x64/licenses/MIT.txt",
+                          "PASS tar_has_license_Apache-2.0.txt - Clackwave-1.1.0-linux-x64/licenses/Apache-2.0.txt",
+                          "PASS tar_has_license_THIRD-PARTY-NOTICES.txt - Clackwave-1.1.0-linux-x64/licenses/THIRD-PARTY-NOTICES.txt",
+                          "PASS tar_has_license_DejaVu-Fonts-License.txt - Clackwave-1.1.0-linux-x64/licenses/DejaVu-Fonts-License.txt",
+                          "PASS tar_binary_elf_magic - ELF magic",
+                          "PASS tar_binary_exec_mode - 0o755",
+                          "PASS tar_install.sh_exec_and_lf - mode=0o755",
+                          "PASS tar_uninstall.sh_exec_and_lf - mode=0o755",
+                          "PASS tar_desktop_template_Type - Type=Application",
+                          "PASS tar_desktop_template_Name - Name=Clackwave",
+                          "PASS tar_desktop_template_Exec - Exec=@EXEC@",
+                          "PASS tar_desktop_template_Icon - Icon=clackwave",
+                          "PASS tar_desktop_template_Terminal - Terminal=false",
+                          "PASS tar_desktop_template_no_lf",
+                          "PASS tar_icon_png - 12901 bytes",
+                          "PASS tar_fixed_owner_and_mtime - uid/gid 0, single mtime",
+                          "PASS tar_gzip_mtime_zero - 0",
+                          "PASS deb_ar_members_order - debian-binary,control.tar.gz,data.tar.gz",
+                          "PASS deb_debian_binary - b\u00272.0\\n\u0027",
+                          "PASS deb_control_Package - Package: clackwave",
+                          "PASS deb_control_Version - Version: 1.1.0",
+                          "PASS deb_control_Architecture - Architecture: amd64",
+                          "PASS deb_control_depends_glibc - Depends: libc6 (\u003e= 2.28)",
+                          "PASS deb_control_description",
+                          "PASS deb_usr_bin_clackwave - 47095240 bytes mode=0o755",
+                          "PASS deb_binary_identical_to_bundle - same binary as tar.gz",
+                          "PASS deb_desktop_entry - Exec=clackwave",
+                          "PASS deb_icon - 12901 bytes",
+                          "PASS deb_doc_README-linux.txt - ./usr/share/doc/clackwave/README-linux.txt",
+                          "PASS deb_doc_CREDITS.md - ./usr/share/doc/clackwave/CREDITS.md",
+                          "PASS deb_doc_LICENSE - ./usr/share/doc/clackwave/LICENSE",
+                          "PASS deb_doc_copyright - ./usr/share/doc/clackwave/copyright",
+                          "PASS deb_license_CC-BY-4.0.txt - ./usr/share/doc/clackwave/licenses/CC-BY-4.0.txt",
+                          "PASS deb_license_MIT.txt - ./usr/share/doc/clackwave/licenses/MIT.txt",
+                          "PASS deb_license_Apache-2.0.txt - ./usr/share/doc/clackwave/licenses/Apache-2.0.txt",
+                          "PASS deb_license_THIRD-PARTY-NOTICES.txt - ./usr/share/doc/clackwave/licenses/THIRD-PARTY-NOTICES.txt",
+                          "PASS deb_license_DejaVu-Fonts-License.txt - ./usr/share/doc/clackwave/licenses/DejaVu-Fonts-License.txt",
+                          "PASS deb_no_portable_flag - installed package has no portable.flag",
+                          "PASS deb_control_gzip_mtime_zero",
+                          "PASS deb_data_gzip_mtime_zero",
+                          "PASS sha256sums_match - Clackwave-1.1.0-linux-x64.tar.gz, Clackwave-1.1.0-linux-x64.deb",
+                          "extracted: D:\\Temp\\clackwave-linux-verify\\bundle ; D:\\Temp\\clackwave-linux-verify\\deb",
+                          "SUMMARY total=52 failed=0 pass=True"
+                      ]
+}

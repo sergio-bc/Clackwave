@@ -1,0 +1,21 @@
+﻿Clackwave 1.1.0 project ZIP check - 2026-12-19 17:20:56
+zip=D:\AI\Custom Mechakeys\dist\Clackwave-1.1.0-project.zip bytes=202259923 sha256=dda79b4cc6bf59b5dfa6860cbe3b6a5b0d8bac6a3414c5ddd8a427ccb1e8f276 entries=112
+HANDOFF.md: zip=8e176a96a6e4d47c02378835a3705d39374d71d7e61543f75624d8916d82a606 ws=8e176a96a6e4d47c02378835a3705d39374d71d7e61543f75624d8916d82a606 equal=True
+README.md: zip=e9f9fd122127d0b854167a810d8d1d5027f6b05fff4b4d1a6548de181aee70ac ws=e9f9fd122127d0b854167a810d8d1d5027f6b05fff4b4d1a6548de181aee70ac equal=True
+sha256sums_all_match=True
+Clackwave.exe expected=89131544ce257ac484c7c0d6c9cc020b15a21b23ed130f7f38198e1b0f119aeb actual=89131544ce257ac484c7c0d6c9cc020b15a21b23ed130f7f38198e1b0f119aeb match=True bytes=45398016
+Clackwave-1.1.0-Setup-x64.exe expected=14cc4b0c3944994d685de5cebbcf2b425900405b0a91cdf7f5a006c37a11ac6b actual=14cc4b0c3944994d685de5cebbcf2b425900405b0a91cdf7f5a006c37a11ac6b match=True bytes=29884430
+Clackwave-1.1.0-portable-win64.zip expected=385df26e00000f0f385b48f094a08cc76dd82e188dbe75626322e1293b6169b5 actual=385df26e00000f0f385b48f094a08cc76dd82e188dbe75626322e1293b6169b5 match=True bytes=34017127
+Clackwave-1.1.0-linux-x64.deb expected=25a5c72e7c3fd8bba7b57b2582e1f9ba1f057ec728faf142750e04b607c480d2 actual=25a5c72e7c3fd8bba7b57b2582e1f9ba1f057ec728faf142750e04b607c480d2 match=True bytes=34857002
+Clackwave-1.1.0-linux-x64.tar.gz expected=7300cc7744e0cc929c9f1768eda241c77adb611a8bbb53b278f2fd404ed60155 actual=7300cc7744e0cc929c9f1768eda241c77adb611a8bbb53b278f2fd404ed60155 match=True bytes=34861372
+Clackwave-1.1.0-project.zip expected=dda79b4cc6bf59b5dfa6860cbe3b6a5b0d8bac6a3414c5ddd8a427ccb1e8f276 actual=dda79b4cc6bf59b5dfa6860cbe3b6a5b0d8bac6a3414c5ddd8a427ccb1e8f276 match=True bytes=202259923
+
+Clean extraction build check (1.1.0):
+  extracted packaging-iteration zip (before final HANDOFF wording and verify_linux_bundle.ps1 size-bound fix) to temp\qa\project-extract\ (112 entries)
+  HANDOFF.md and README.md in that extracted copy matched workspace copies at extraction time
+  command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-app.ps1 -SkipTests -NoDist (run inside extracted Clackwave-1.1.0-project folder)
+  result: exit 0; fresh cargo build --release finished in 1m 06s (35 warnings); built exe 45,398,016 bytes, FileVersion 1.1.0, ProductName Clackwave
+  selftest on extracted-build exe: attempted, direct-ring phase counted extra concurrent physical key events (16-18 down instead of 12); not used as evidence. Selftest PASS evidence for 1.1.0: dist exe, installed copy, portable copy (logs\selftest-standalone.json, logs\\installer\\installed-selftest.json, logs\portable-selftest.json).
+
+Final packaging run (after HANDOFF update + verify_linux_bundle.ps1 fix) re-checked above: HANDOFF/README hashes equal, SHA256SUMS matches, 112 entries.
+

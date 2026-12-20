@@ -1,0 +1,49 @@
+Clackwave 1.1.0 - notes shown before installation
+===================================================
+
+Clackwave plays mechanical-keyboard click sounds while you type in any
+application. It is a single native Windows program and works completely
+offline.
+
+What the installer does
+-----------------------
+- Copies Clackwave.exe, this readme, CREDITS.md, LICENSE and the license texts
+  and third-party notices (licenses folder) into the folder you choose
+  (default: D:\Program Files\Clackwave if drive D: exists, otherwise the
+  standard Program Files folder).
+- Creates a Start Menu shortcut and, if the task is left checked, a desktop
+  shortcut.
+- Optionally starts Clackwave when setup finishes. The app does not start
+  with Windows unless you switch on "Start with Windows" inside the app.
+- Registers an uninstaller under Settings > Apps. Uninstalling removes the
+  program files, shortcuts and any "Start with Windows" entry, but leaves your
+  settings in %APPDATA%\Clackwave so reinstalling keeps your sound pack,
+  volume and switch settings.
+
+No admin rights needed?
+-----------------------
+The default install is per-computer and asks for administrator approval. If
+you choose "Install for me only" (or run setup with /CURRENTUSER), it installs
+without elevation into a per-user folder; use /DIR= to pick any writable
+folder on D:.
+
+Sound recordings and credits
+----------------------------
+Clackwave 1.2.0 includes 23 keyboard sound packs: ten built-in packs with
+"Keyboard sounds from Mechvibes (https://mechvibes.com)" by Hai Nguyen (CC BY
+4.0) and eleven community packs from the Mechvibes catalog under CC BY 4.0 or
+MIT, and two laptop packs built from a CC0 MacBook Pro recording by khenshom, all credited with author and source link in CREDITS.md. The recordings were
+modified for Clackwave: sliced per key, trimmed and loudness leveled, duplicate
+or missing keys received tuned per-key variants so every key has its own sound,
+and press-only community packs received soft derived release sounds. See
+CREDITS.md for the complete list of packs, changes and licenses, and
+licenses\CC-BY-4.0.txt / licenses\MIT.txt for the license texts. Clackwave's
+own code is MIT licensed; the open-source Rust crates linked into the program
+are listed with their license texts in licenses\THIRD-PARTY-NOTICES.txt,
+licenses\MIT.txt and licenses\Apache-2.0.txt. The on-screen keyboard supports
+English (US) and Spanish (ES) layouts, following your Windows default input
+language in Auto mode or the language chosen in the app.
+
+The installer and program are not code-signed. Windows SmartScreen may show a
+"Windows protected your PC" notice on other computers; choose "More info" then
+"Run anyway" if you trust the source you received the files from.

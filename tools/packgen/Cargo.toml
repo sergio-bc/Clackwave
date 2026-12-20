@@ -1,0 +1,10 @@
+[package]
+name = "packgen"
+version = "1.2.0"
+edition = "2021"
+description = "Build-time tool: turns pinned Mechvibes CC BY 4.0 switch recordings into Clackwave .clackpack assets"
+publish = false
+
+[dependencies]
+lewton = "0.10"
+serde_json = "1"

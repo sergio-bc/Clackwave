@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clackwave
+Comment=Mechanical keyboard sounds while you type
+Exec=@EXEC@
+Icon=clackwave
+Terminal=false
+Categories=Utility;AudioVideo;
+StartupWMClass=clackwave

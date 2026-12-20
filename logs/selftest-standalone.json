@@ -1,0 +1,44 @@
+{
+  "test": "clackwave-selftest",
+  "version": "1.1.0",
+  "overall_pass": true,
+  "elapsed_ms": 2129,
+  "audio": {
+    "wasapi_shared_low_latency": true,
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "format_tag": 3,
+    "bits_per_sample": 32,
+    "period_frames": 480,
+    "buffer_frames": 1056,
+    "buffer_latency_ms": 22.000,
+    "period_ms": 10.000,
+    "nonzero_buffers": 92,
+    "voices_peak": 12,
+    "max_mix_us": 80,
+    "device_restarts": 0
+  },
+  "timing": {
+    "note": "trigger_to_mix is measured from the event timestamp to the audio callback that adds its voice; add ~one buffer queue (buffer_latency_ms) for output start. The OS keyboard/user-action path is not included.",
+    "trigger_to_mix_avg_us": 4571,
+    "trigger_to_mix_max_us": 9548,
+    "buffer_latency_ms": 22.000  },
+  "checks": {
+    "direct_ring_12_keys": true,
+    "preview_tap": true,
+    "pack_switch_blue": true,
+    "mute_ignores_keys": true,
+    "raw_input_listener_started": true,
+    "input_ring_dropped": 0
+  },
+  "input": {
+    "allow_injected": true,
+    "os_injection_status": "pass",
+    "injected_keys": 4,
+    "received_down": 4,
+    "received_up": 4,
+    "timed_triggers": 8
+  },
+  "failures": [],
+  "notes": []
+}

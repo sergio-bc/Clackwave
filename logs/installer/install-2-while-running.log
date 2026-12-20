@@ -1,0 +1,109 @@
+﻿2026-12-19 17:21:45.766   Log opened. (Time zone: UTC+01:00)
+2026-12-19 17:21:45.766   Setup version: Inno Setup version 7.1.1 (32-bit)
+2026-12-19 17:21:45.766   Original Setup EXE: D:\AI\Custom Mechakeys\dist\Clackwave-1.1.0-Setup-x64.exe
+2026-12-19 17:21:45.766   Setup command line: /SL5="$36083C,28410333,862208,D:\AI\Custom Mechakeys\dist\Clackwave-1.1.0-Setup-x64.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /MERGETASKS="!desktopicon" /DIR="D:\Temp\Clackwave-install-test" /LOG="D:\AI\Custom Mechakeys\logs\installer\install-2-while-running.log" 
+2026-12-19 17:21:45.766   Windows version: 10.0.26300
+2026-12-19 17:21:45.766   Windows architecture: x64 (64-bit)
+2026-12-19 17:21:45.766   Machine types supported by system: x86 x64
+2026-12-19 17:21:45.767   User privileges: None
+2026-12-19 17:21:45.777   Administrative install mode: No
+2026-12-19 17:21:45.777   Install mode root key: HKEY_CURRENT_USER
+2026-12-19 17:21:45.777   64-bit install mode: Yes
+2026-12-19 17:21:45.777   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-12-19 17:21:45.780   Created temporary directory: D:\Temp\is-6P5TWHUY2Q.tmp
+2026-12-19 17:21:45.781   -- DLL function import --
+2026-12-19 17:21:45.781   Function and DLL name: FindWindowW@user32.dll
+2026-12-19 17:21:45.781   Importing the DLL function. Dest DLL name: user32.dll
+2026-12-19 17:21:45.781   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 17:21:45.781   -- DLL function import --
+2026-12-19 17:21:45.781   Function and DLL name: PostMessageW@user32.dll
+2026-12-19 17:21:45.781   Importing the DLL function. Dest DLL name: user32.dll
+2026-12-19 17:21:45.781   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 17:21:46.195   Starting the installation process.
+2026-12-19 17:21:46.199   Directory for uninstall files: D:\Temp\Clackwave-install-test
+2026-12-19 17:21:46.200   Will append to existing uninstall log: D:\Temp\Clackwave-install-test\unins000.dat
+2026-12-19 17:21:46.204   -- File entry --
+2026-12-19 17:21:46.205   Dest filename: D:\Temp\Clackwave-install-test\unins000.exe
+2026-12-19 17:21:46.205   Non-default bitness: 32-bit
+2026-12-19 17:21:46.212   Time stamp of our file: 2026-12-19T16:21:45.256Z
+2026-12-19 17:21:46.212   Dest file exists.
+2026-12-19 17:21:46.212   Time stamp of existing file: 2026-12-19T16:21:28.242Z
+2026-12-19 17:21:46.213   Version of our file: 51.1056.0.0
+2026-12-19 17:21:46.213   Version of existing file: 51.1056.0.0
+2026-12-19 17:21:46.213   Installing the file.
+2026-12-19 17:21:46.230   Leaving temporary file in place for now.
+2026-12-19 17:21:46.231   -- File entry --
+2026-12-19 17:21:46.231   Dest filename: \\?\D:\Temp\Clackwave-install-test\Clackwave.exe
+2026-12-19 17:21:46.231   Time stamp of our file: 2026-12-19T15:58:12.000Z
+2026-12-19 17:21:46.231   Dest file exists.
+2026-12-19 17:21:46.231   Time stamp of existing file: 2026-12-19T15:58:12.000Z
+2026-12-19 17:21:46.231   Installing the file.
+2026-12-19 17:21:49.316   Successfully installed the file.
+2026-12-19 17:21:49.316   -- File entry --
+2026-12-19 17:21:49.316   Dest filename: \\?\D:\Temp\Clackwave-install-test\README.txt
+2026-12-19 17:21:49.318   Time stamp of our file: 2026-12-19T15:51:24.000Z
+2026-12-19 17:21:49.318   Dest file exists.
+2026-12-19 17:21:49.318   Time stamp of existing file: 2026-12-19T15:51:24.000Z
+2026-12-19 17:21:49.318   Installing the file.
+2026-12-19 17:21:49.320   Successfully installed the file.
+2026-12-19 17:21:49.321   -- File entry --
+2026-12-19 17:21:49.321   Dest filename: \\?\D:\Temp\Clackwave-install-test\CREDITS.md
+2026-12-19 17:21:49.321   Time stamp of our file: 2026-12-19T15:50:50.000Z
+2026-12-19 17:21:49.321   Dest file exists.
+2026-12-19 17:21:49.322   Time stamp of existing file: 2026-12-19T15:50:50.000Z
+2026-12-19 17:21:49.322   Installing the file.
+2026-12-19 17:21:49.325   Successfully installed the file.
+2026-12-19 17:21:49.325   -- File entry --
+2026-12-19 17:21:49.325   Dest filename: \\?\D:\Temp\Clackwave-install-test\LICENSE.txt
+2026-12-19 17:21:49.325   Time stamp of our file: 2026-12-19T00:17:48.000Z
+2026-12-19 17:21:49.325   Dest file exists.
+2026-12-19 17:21:49.327   Time stamp of existing file: 2026-12-19T00:17:48.000Z
+2026-12-19 17:21:49.327   Installing the file.
+2026-12-19 17:21:49.332   Successfully installed the file.
+2026-12-19 17:21:49.332   -- File entry --
+2026-12-19 17:21:49.332   Dest filename: \\?\D:\Temp\Clackwave-install-test\licenses\CC-BY-4.0.txt
+2026-12-19 17:21:49.333   Time stamp of our file: 2026-12-19T00:17:22.000Z
+2026-12-19 17:21:49.333   Dest file exists.
+2026-12-19 17:21:49.333   Time stamp of existing file: 2026-12-19T00:17:22.000Z
+2026-12-19 17:21:49.333   Installing the file.
+2026-12-19 17:21:49.337   Successfully installed the file.
+2026-12-19 17:21:49.338   -- File entry --
+2026-12-19 17:21:49.338   Dest filename: \\?\D:\Temp\Clackwave-install-test\licenses\MIT.txt
+2026-12-19 17:21:49.338   Time stamp of our file: 2026-12-19T00:18:02.000Z
+2026-12-19 17:21:49.338   Dest file exists.
+2026-12-19 17:21:49.339   Time stamp of existing file: 2026-12-19T00:18:02.000Z
+2026-12-19 17:21:49.339   Installing the file.
+2026-12-19 17:21:49.342   Successfully installed the file.
+2026-12-19 17:21:49.342   -- File entry --
+2026-12-19 17:21:49.342   Dest filename: \\?\D:\Temp\Clackwave-install-test\licenses\THIRD-PARTY-NOTICES.txt
+2026-12-19 17:21:49.343   Time stamp of our file: 2026-12-19T15:49:02.000Z
+2026-12-19 17:21:49.343   Dest file exists.
+2026-12-19 17:21:49.343   Time stamp of existing file: 2026-12-19T15:49:02.000Z
+2026-12-19 17:21:49.344   Installing the file.
+2026-12-19 17:21:49.349   Successfully installed the file.
+2026-12-19 17:21:49.349   -- File entry --
+2026-12-19 17:21:49.349   Dest filename: \\?\D:\Temp\Clackwave-install-test\licenses\Apache-2.0.txt
+2026-12-19 17:21:49.350   Time stamp of our file: 2026-12-19T00:55:20.000Z
+2026-12-19 17:21:49.350   Dest file exists.
+2026-12-19 17:21:49.350   Time stamp of existing file: 2026-12-19T00:55:20.000Z
+2026-12-19 17:21:49.350   Installing the file.
+2026-12-19 17:21:49.354   Successfully installed the file.
+2026-12-19 17:21:49.354   -- Icon entry --
+2026-12-19 17:21:49.355   Dest filename: C:\Users\serbu\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Clackwave.lnk
+2026-12-19 17:21:49.356   Creating the icon.
+2026-12-19 17:21:49.543   Successfully created the icon.
+2026-12-19 17:21:49.564   -- Icon entry --
+2026-12-19 17:21:49.564   Dest filename: C:\Users\serbu\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Uninstall Clackwave.lnk
+2026-12-19 17:21:49.565   Creating the icon.
+2026-12-19 17:21:49.573   Successfully created the icon.
+2026-12-19 17:21:49.613   Saving uninstall information.
+2026-12-19 17:21:49.613   Renaming uninstaller.
+2026-12-19 17:21:49.614   Deleting uninstall key left over from previous non administrative install.
+2026-12-19 17:21:49.615   Creating new uninstall key: HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7A1D3E5-2C4F-4E6A-8B9D-0F1E2D3C4B5A}_is1
+2026-12-19 17:21:49.615   Writing uninstall key values.
+2026-12-19 17:21:49.617   Detected previous administrative 64-bit install? No
+2026-12-19 17:21:49.617   Detected previous administrative 32-bit install? No
+2026-12-19 17:21:49.668   Installation process succeeded.
+2026-12-19 17:21:49.668   Need to restart Windows? No
+2026-12-19 17:21:49.681   Deinitializing Setup.
+2026-12-19 17:21:49.714   Log closed.

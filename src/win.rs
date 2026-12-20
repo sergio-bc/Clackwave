@@ -1,0 +1,118 @@
+//! Shared Win32 constants and small helpers.
+
+use std::ptr;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteValueW,
+    RegOpenKeyExW, RegSetValueExW,
+};
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
+
+pub const APP_NAME: &str = "Clackwave";
+pub const APP_VERSION: &str = "1.2.0";
+pub const WINDOW_CLASS: &str = "ClackwaveMainWindow";
+pub const WINDOW_TITLE: &str = "Clackwave — Mechanical keyboard sounds";
+pub const RAW_INPUT_CLASS: &str = "ClackwaveRawInputSink";
+
+// Private window messages (WM_APP = 0x8000).
+pub const WM_APP_KEY: u32 = 0x8000 + 10;
+pub const WM_APP_HOTKEY: u32 = 0x8000 + 11;
+pub const WM_APP_SHOW: u32 = 0x8000 + 12;
+pub const WM_APP_TRAY: u32 = 0x8000 + 13;
+pub const WM_APP_TRAY_CMD: u32 = 0x8000 + 14;
+
+// Tray menu command IDs.
+pub const CMD_TRAY_OPEN: u32 = 101;
+pub const CMD_TRAY_TOGGLE_SOUND: u32 = 102;
+pub const CMD_TRAY_QUIT: u32 = 103;
+
+/// Process-wide registered message id for "show the running window".
+pub fn show_message_id() -> u32 {
+    static ID: AtomicU32 = AtomicU32::new(0);
+    let id = ID.load(Ordering::Relaxed);
+    if id != 0 {
+        return id;
+    }
+    let registered = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::RegisterWindowMessageW(wide("ClackwaveShowWindow").as_ptr()) };
+    let id = if registered != 0 { registered } else { WM_APP_SHOW };
+    ID.store(id, Ordering::Relaxed);
+    id
+}
+
+/// NUL-terminated UTF-16 encoding for Win32 W APIs.
+pub fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// Read a fixed-size UTF-16 buffer up to the first NUL into a String.
+pub fn from_wide(buf: &[u16]) -> String {
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..len])
+}
+
+const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const RUN_VALUE: &str = "Clackwave";
+
+/// Enable or disable "Start with Windows" for the current user (HKCU Run, no admin needed).
+/// The entry points at the current executable with `--background` so login starts hidden.
+pub fn set_autostart(enabled: bool, exe_path: &str) -> Result<(), String> {
+    let subkey = wide(RUN_KEY);
+    let value_name = wide(RUN_VALUE);
+    unsafe {
+        if enabled {
+            let mut hkey: HKEY = ptr::null_mut();
+            let mut disposition: u32 = 0;
+            let rc = RegCreateKeyExW(
+                HKEY_CURRENT_USER,
+                subkey.as_ptr(),
+                0,
+                ptr::null(),
+                0,
+                KEY_SET_VALUE,
+                ptr::null(),
+                &mut hkey,
+                &mut disposition,
+            );
+            if rc != 0 {
+                return Err(format!("could not open the startup registry key (code {rc})"));
+            }
+            let command = format!("\"{exe_path}\" --background");
+            let data = wide(&command);
+            let rc = RegSetValueExW(
+                hkey,
+                value_name.as_ptr(),
+                0,
+                REG_SZ,
+                data.as_ptr() as *const u8,
+                (data.len() * 2) as u32,
+            );
+            RegCloseKey(hkey);
+            if rc != 0 {
+                return Err(format!("could not write the startup entry (code {rc})"));
+            }
+        } else {
+            let mut hkey: HKEY = ptr::null_mut();
+            let rc = RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_SET_VALUE, &mut hkey);
+            if rc != 0 {
+                return Ok(()); // key absent: nothing is registered
+            }
+            let rc = RegDeleteValueW(hkey, value_name.as_ptr());
+            RegCloseKey(hkey);
+            // 2 = ERROR_FILE_NOT_FOUND: already absent.
+            if rc != 0 && rc != 2 {
+                return Err(format!("could not remove the startup entry (code {rc})"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Open an https URL in the user's default browser (only ever called from the Credits panel).
+pub fn open_url(hwnd: HWND, url: &str) -> bool {
+    let op = wide("open");
+    let target = wide(url);
+    let result = unsafe { ShellExecuteW(hwnd, op.as_ptr(), target.as_ptr(), ptr::null(), ptr::null(), 1) };
+    result as isize > 32
+}

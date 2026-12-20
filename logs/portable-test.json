@@ -1,0 +1,55 @@
+﻿{
+    "test":  "clackwave-portable-test",
+    "pass":  true,
+    "timestamp":  "2026-12-19T17:22:08.8290667+01:00",
+    "zip":  "D:\\AI\\Custom Mechakeys\\dist\\Clackwave-1.1.0-portable-win64.zip",
+    "zip_sha256":  "385df26e00000f0f385b48f094a08cc76dd82e188dbe75626322e1293b6169b5",
+    "extract_dir":  "D:\\Temp\\Clackwave-portable-test",
+    "checks_total":  8,
+    "checks_failed":  0,
+    "errors":  [
+
+               ],
+    "checks":  [
+                   {
+                       "name":  "portable_zip_extracts",
+                       "pass":  true,
+                       "detail":  "entries=10 zip_sha256=385df26e00000f0f385b48f094a08cc76dd82e188dbe75626322e1293b6169b5"
+                   },
+                   {
+                       "name":  "portable_zip_contains_no_dev_or_temp_files",
+                       "pass":  true,
+                       "detail":  "only app, docs and licenses"
+                   },
+                   {
+                       "name":  "portable_package_has_required_files",
+                       "pass":  true,
+                       "detail":  "missing= dir=D:\\Temp\\Clackwave-portable-test\\Clackwave-1.1.0-portable-win64"
+                   },
+                   {
+                       "name":  "portable_exe_matches_dist_exe",
+                       "pass":  true,
+                       "detail":  "version=1.1.0 sha256=89131544ce257ac484c7c0d6c9cc020b15a21b23ed130f7f38198e1b0f119aeb"
+                   },
+                   {
+                       "name":  "portable_exe_version_1.1.0",
+                       "pass":  true,
+                       "detail":  "FileVersion=1.1.0 Product=Clackwave"
+                   },
+                   {
+                       "name":  "portable_selftest_passes",
+                       "pass":  true,
+                       "detail":  "exit=0 rate=48000 Hz period=480 frames buffer=1056 frames (22.000 ms) low_latency=True trigger_to_mix_avg=4922us max=9995us injection=pass"
+                   },
+                   {
+                       "name":  "portable_ui_smoke_passes",
+                       "pass":  true,
+                       "detail":  "exit=0 report=D:\\AI\\Custom Mechakeys\\logs\\ui-smoke-portable.json"
+                   },
+                   {
+                       "name":  "portable_settings_live_in_exe_folder_data",
+                       "pass":  true,
+                       "detail":  "path=D:\\Temp\\Clackwave-portable-test\\Clackwave-1.1.0-portable-win64\\data\\settings.ini exists=True content=# Clackwave settings (plain text; safe to edit while the app is closed) | version=1 | pack=blue | volume=75 | muted=0 | start_with_windows=0 | close_hint_shown=1 | language=auto |"
+                   }
+               ]
+}

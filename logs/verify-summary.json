@@ -1,0 +1,38 @@
+﻿{
+    "test":  "clackwave-verify",
+    "pass":  true,
+    "timestamp":  "2026-12-19T17:22:09.2621944+01:00",
+    "version":  "1.1.0",
+    "results":  {
+                    "unit_tests":  true,
+                    "standalone_selftest":  true,
+                    "standalone_ui_smoke":  true,
+                    "installer_test":  true,
+                    "portable_test":  true
+                },
+    "timing_seconds":  {
+                           "unit_tests":  2,
+                           "standalone_selftest":  3,
+                           "standalone_ui_smoke":  9,
+                           "installer_test":  26,
+                           "portable_test":  16
+                       },
+    "artifacts":  {
+                      "exe":  {
+                                  "bytes":  45398016,
+                                  "sha256":  "89131544ce257ac484c7c0d6c9cc020b15a21b23ed130f7f38198e1b0f119aeb"
+                              },
+                      "setup":  {
+                                    "bytes":  29884430,
+                                    "sha256":  "14cc4b0c3944994d685de5cebbcf2b425900405b0a91cdf7f5a006c37a11ac6b"
+                                },
+                      "portable_zip":  {
+                                           "bytes":  34017127,
+                                           "sha256":  "385df26e00000f0f385b48f094a08cc76dd82e188dbe75626322e1293b6169b5"
+                                       },
+                      "project_zip":  {
+                                          "bytes":  202259923,
+                                          "sha256":  "dda79b4cc6bf59b5dfa6860cbe3b6a5b0d8bac6a3414c5ddd8a427ccb1e8f276"
+                                      }
+                  }
+}

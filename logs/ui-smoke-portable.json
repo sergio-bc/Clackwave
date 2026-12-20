@@ -1,0 +1,105 @@
+﻿{
+    "test":  "clackwave-ui-smoke",
+    "pass":  true,
+    "timestamp":  "2026-12-19T17:22:08.3156585+01:00",
+    "exe":  "D:\\Temp\\Clackwave-portable-test\\Clackwave-1.1.0-portable-win64\\Clackwave.exe",
+    "exe_version":  "1.1.0",
+    "exe_sha256":  "89131544CE257AC484C7C0D6C9CC020B15A21B23ED130F7F38198E1B0F119AEB",
+    "data_dir":  "D:\\Temp\\Clackwave-portable-test\\Clackwave-1.1.0-portable-win64\\data",
+    "trace_file":  "D:\\AI\\Custom Mechakeys\\temp\\qa\\ui-smoke-portable-trace.log",
+    "shots_dir":  "D:\\AI\\Custom Mechakeys\\logs\\smoke-shots-portable",
+    "checks_total":  18,
+    "checks_failed":  0,
+    "checks":  [
+                   {
+                       "name":  "window_appears_with_caption",
+                       "pass":  true,
+                       "detail":  "1196x859 client=1180x820 dpi=96 visible=True"
+                   },
+                   {
+                       "name":  "trace_window_geometry_logged",
+                       "pass":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "name":  "audio_device_opened",
+                       "pass":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "name":  "click_pack_card_switches_to_blue",
+                       "pass":  true,
+                       "detail":  "settings pack=blue"
+                   },
+                   {
+                       "name":  "click_sounds_toggle_twice",
+                       "pass":  true,
+                       "detail":  "muted=True unmuted=True"
+                   },
+                   {
+                       "name":  "click_hear_preview",
+                       "pass":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "name":  "click_on_screen_space_key",
+                       "pass":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "name":  "credits_modal_opens_and_closes",
+                       "pass":  true,
+                       "detail":  ""
+                   },
+                   {
+                       "name":  "sendinput_keys_heard_and_played_on_blue_pack",
+                       "pass":  true,
+                       "detail":  "taps=True trace=True"
+                   },
+                   {
+                       "name":  "hotkey_ctrl_alt_m_toggles_without_m_sound",
+                       "pass":  true,
+                       "detail":  "mute=True unmute=True trace=True"
+                   },
+                   {
+                       "name":  "language_selector_switches_and_persists",
+                       "pass":  true,
+                       "detail":  "es=True/True en=True/True auto=True/True"
+                   },
+                   {
+                       "name":  "volume_slider_click_sets_value",
+                       "pass":  true,
+                       "detail":  "v50=True v75=True value=75"
+                   },
+                   {
+                       "name":  "start_with_windows_toggle_and_run_key",
+                       "pass":  true,
+                       "detail":  "on=True run=\"D:\\Temp\\Clackwave-portable-test\\Clackwave-1.1.0-portable-win64\\Clackwave.exe\" --background off=True run_after="
+                   },
+                   {
+                       "name":  "close_hides_to_tray_and_remembers_hint",
+                       "pass":  true,
+                       "detail":  "hidden=True alive=True hint=True"
+                   },
+                   {
+                       "name":  "second_instance_shows_running_window",
+                       "pass":  true,
+                       "detail":  "second_exit=True code=0 reshown=True"
+                   },
+                   {
+                       "name":  "minimized_window_restored_by_tray_open",
+                       "pass":  true,
+                       "detail":  "minimized=True restored=True"
+                   },
+                   {
+                       "name":  "tray_sound_toggle_command",
+                       "pass":  true,
+                       "detail":  "muted=True unmuted=True"
+                   },
+                   {
+                       "name":  "tray_quit_exits_cleanly",
+                       "pass":  true,
+                       "detail":  "exited=True code=0 trace=True"
+                   }
+               ]
+}
