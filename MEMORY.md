@@ -15,7 +15,8 @@ Current status (Dec 20 2026):
   administrator" relaunches the app via ShellExecute "runas" (`win::restart_elevated`)
   so Raw Input also hears keys typed into Task Manager / cmd / PowerShell (admin).
   The manifest stays asInvoker (a highestAvailable manifest broke `cargo test` with
-  os error 740). "Start with Windows" prefers a logon scheduled task with /RL HIGHEST
+  os error 740). The elevated child waits for the previous instance's mutex
+  (`--elevated-relaunch`) before starting. "Start with Windows" prefers a logon scheduled task with /RL HIGHEST
   (needs elevation) and falls back to the HKCU Run key when not elevated.
 - **Headless rendering**: `clackwave.exe --shot <file.png> [--shot-page home|settings|about]`.
   Use `Start-Process -Wait` for shots; the `&` call operator intermittently loses the
