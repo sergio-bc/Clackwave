@@ -1,33 +1,41 @@
 # Clackwave - working memory
 
-Current status (Dec 19 2026):
+Current status (Dec 20 2026):
 
-- App version **1.2.0** with **28 sound packs**: the 21 original Mechvibes packs plus 7
-  laptop packs made from the CC0 MacBook Pro 2018 recording by khenshom
-  (Freesound 565645): macbook-scissor, ultrabook-keys, butterfly-slick, deep-thock,
-  quiet-desk, crisp-office, warm-membrane.
-- **GUI refurbished** to match the Clackwave reference design: fixed neutral chrome
-  (`C_ACCENT`), pack colors only in pack icons/hero art - the interface never re-themes
-  when switching packs. Sidebar has only the brand and Home/Settings/About nav.
-  No credits UI. Key-press counter lives on the About page (`key_presses` in settings.ini).
-- **Headless rendering**: `clackwave.exe --shot <file.png> [--shot-page home|settings|about]`
-  renders a page offscreen and saves a PNG. Run one shot per process invocation; back-to-back
-  launches in one shell line can intermittently skip the save.
-- **Installer**: `dist\Clackwave-1.2.0-Setup-x64.exe` (35.16 MB) was built by temporarily
-  pointing `scripts\installer\Clackwave.iss` at `build\cargo-target\release\clackwave.exe`
-  because a running Clackwave instance (user's tray app) locks `dist\Clackwave.exe`.
-  The .iss was reverted afterwards.
+- App version **1.2.1** with **33 sound packs**: the 21 original Mechvibes packs plus
+  **12 laptop packs** made from the CC0 MacBook Pro 2018 recording by khenshom
+  (Freesound 565645), all labeled "Laptop ...": Laptop Scissor, Thin, Butterfly,
+  Deep Thock, Quiet, Crisp, Warm, Heavy, Tappy, Muted, Bright, Clacky.
+- **GUI matches the Clackwave reference exactly**: sidebar has only the brand
+  (logo + "Clackwave" + "Mechanical keyboard sounds") and Home/Settings/About;
+  the Home page has only title/subtitle, hero, live keyboard and the pack grid.
+  Fixed neutral chrome (`C_ACCENT`) - switching packs never re-themes the interface.
+  No credits UI. The key-press counter ("N key presses") lives on the About page.
+- **Administrator mode** (Settings page card + `Target::Elevate`): "Restart as
+  administrator" relaunches the app via ShellExecute "runas" (`win::restart_elevated`)
+  so Raw Input also hears keys typed into Task Manager / cmd / PowerShell (admin).
+  The manifest stays asInvoker (a highestAvailable manifest broke `cargo test` with
+  os error 740). "Start with Windows" prefers a logon scheduled task with /RL HIGHEST
+  (needs elevation) and falls back to the HKCU Run key when not elevated.
+- **Headless rendering**: `clackwave.exe --shot <file.png> [--shot-page home|settings|about]`.
+  Use `Start-Process -Wait` for shots; the `&` call operator intermittently loses the
+  save. One shot per process.
+- Build: `scripts\build-app.ps1`; resources: `scripts\build-resource.ps1` (windres);
+  packs: `scripts\build-packs.ps1` (needs a trimmed config\packs.json to build a
+  subset, then splice generated_packs.rs and restore packs.json - backups in temp\);
+  laptop sources: `temp\upstream\laptop-src\make_source.ps1`.
 - Tests: `cargo test --release` = 35 passed. `tests/ui_smoke.ps1` needs no running
-  Clackwave instance (single-instance mutex) - it could not be run while the user's
-  instance was open.
+  Clackwave instance (single-instance mutex) - not yet run for 1.2.1 because the
+  user's tray instance was open.
 
-- **Upload**: the installer is published at
-  https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.0 (repo `sergio-bc/Clackwave`,
-  public). GitHub CLI is installed at `D:\Tools\gh\gh.exe` and authenticated as
-  `sergio-bc` - use `gh release create/upload` for future releases.
+Releases (public repo `sergio-bc/Clackwave`):
+
+- v1.2.1: https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1 (installer
+  Clackwave-1.2.1-Setup-x64.exe, 39.36 MB)
+- v1.2.0: older release.
+- GitHub CLI at `D:\Tools\gh\gh.exe`, authenticated as `sergio-bc`.
 
 Next steps:
 
-- Close the running Clackwave to run the full GUI smoke suite or measure background CPU
-  of a second instance.
-- Optional: push the source to the repo (only a README exists there now).
+- Close the running Clackwave to run the GUI smoke suite (`tests\ui_smoke.ps1`).
+- Optional: commit the 1.2.1 changes and push the source to the repo.
