@@ -1,9 +1,9 @@
-; Clackwave 1.2.0 installer (Inno Setup 7.1.1+).
+; Clackwave 1.2.1 installer (Inno Setup 7.1.1+).
 ; Build with scripts\build-installer.ps1 (runs ISCC.exe on this file).
 ; Paths are relative to this file (scripts\installer\).
 
 #define MyAppName "Clackwave"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "Clackwave"
 #define MyAppExeName "Clackwave.exe"
 #define MyAppId "{{B7A1D3E5-2C4F-4E6A-8B9D-0F1E2D3C4B5A}"
@@ -15,9 +15,9 @@ AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppCopyright=MIT License. Keyboard sounds from Mechvibes (CC BY 4.0) - see CREDITS.md.
-VersionInfoVersion=1.2.0.0
-VersionInfoProductVersion=1.2.0
-VersionInfoTextVersion=1.2.0
+VersionInfoVersion=1.2.1.0
+VersionInfoProductVersion=1.2.1
+VersionInfoTextVersion=1.2.1
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoCompany={#MyAppPublisher}

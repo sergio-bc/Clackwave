@@ -1,7 +1,7 @@
-﻿# Compiles the Clackwave installer with Inno Setup (ISCC.exe).
+# Compiles the Clackwave installer with Inno Setup (ISCC.exe).
 # Needs dist\Clackwave.exe (run scripts\build-app.ps1 first) and Inno Setup 7.
 # On this PC: D:\Tools\InnoSetup7\ISCC.exe. On another PC: pass -Iscc <path> or install Inno Setup 6.3+/7.
-# Output: dist\Clackwave-1.2.0-Setup-x64.exe
+# Output: dist\Clackwave-1.2.1-Setup-x64.exe
 param(
     [string]$Iscc = ''
 )
@@ -42,7 +42,7 @@ $out | Set-Content -Path $log -Encoding UTF8
 $out | Select-Object -Last 8
 if ($code -ne 0) { throw "ISCC failed (exit $code); see logs\installer-build.log" }
 
-$setup = Join-Path $root 'dist\Clackwave-1.2.0-Setup-x64.exe'
+$setup = Join-Path $root 'dist\Clackwave-1.2.1-Setup-x64.exe'
 if (-not (Test-Path $setup)) { throw "installer output missing: $setup" }
 $size = (Get-Item $setup).Length
 Write-Output ("installer: {0} ({1:N0} bytes, {2:N2} MB)" -f $setup, $size, ($size / 1MB))

@@ -1,9 +1,9 @@
 # Verifies the portable application ZIP: extracts it to a clean folder, checks contents and hashes,
 # runs the engine selftest and the full UI smoke test with the default (portable) data folder,
 # and confirms settings are stored in <extracted folder>\data\settings.ini.
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tests\verify_portable.ps1 -Zip dist\Clackwave-1.2.0-portable-win64.zip
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tests\verify_portable.ps1 -Zip dist\Clackwave-1.2.1-portable-win64.zip
 param(
-    [string]$Zip = 'dist\Clackwave-1.2.0-portable-win64.zip',
+    [string]$Zip = 'dist\Clackwave-1.2.1-portable-win64.zip',
     [string]$ExtractDir = 'D:\Temp\Clackwave-portable-test',
     [string]$Report = 'logs\portable-test.json',
     [switch]$SkipUiSmoke,
@@ -55,7 +55,7 @@ try {
     $distSha = (Get-FileHash -LiteralPath $distExe -Algorithm SHA256).Hash.ToLower()
     Add-Check 'portable_exe_matches_dist_exe' ($exeSha -eq $distSha) "version=$($exe.VersionInfo.FileVersion) sha256=$exeSha"
     $vi = $exe.VersionInfo
-    Add-Check 'portable_exe_version_1.2.0' ($vi.FileVersion -like '1.2.0*' -and $vi.ProductName -eq 'Clackwave') "FileVersion=$($vi.FileVersion) Product=$($vi.ProductName)"
+    Add-Check 'portable_exe_version_1.2.1' ($vi.FileVersion -like '1.2.1*' -and $vi.ProductName -eq 'Clackwave') "FileVersion=$($vi.FileVersion) Product=$($vi.ProductName)"
 
     # ------------------------------------------------------------ selftest from the extracted copy
     $selfReport = Join-Path $root 'logs\portable-selftest.json'

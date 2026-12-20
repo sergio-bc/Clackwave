@@ -11,7 +11,7 @@ use windows_sys::Win32::System::Registry::{
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 
 pub const APP_NAME: &str = "Clackwave";
-pub const APP_VERSION: &str = "1.2.0";
+pub const APP_VERSION: &str = "1.2.1";
 pub const WINDOW_CLASS: &str = "ClackwaveMainWindow";
 pub const WINDOW_TITLE: &str = "Clackwave — Mechanical keyboard sounds";
 pub const RAW_INPUT_CLASS: &str = "ClackwaveRawInputSink";
@@ -54,59 +54,105 @@ pub fn from_wide(buf: &[u16]) -> String {
 
 const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const RUN_VALUE: &str = "Clackwave";
+const TASK_NAME: &str = "Clackwave";
 
-/// Enable or disable "Start with Windows" for the current user (HKCU Run, no admin needed).
-/// The entry points at the current executable with `--background` so login starts hidden.
-pub fn set_autostart(enabled: bool, exe_path: &str) -> Result<(), String> {
+/// Runs schtasks.exe without opening a console window.
+fn run_schtasks(args: &[&str]) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let out = std::process::Command::new("schtasks.exe")
+        .args(args)
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+        .map_err(|e| format!("could not run schtasks: {e}"))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    let msg = if msg.is_empty() { String::from_utf8_lossy(&out.stdout).trim().to_string() } else { msg };
+    Err(if msg.is_empty() { format!("schtasks failed ({})", out.status) } else { msg })
+}
+
+fn write_run_value(exe_path: &str) -> Result<(), String> {
     let subkey = wide(RUN_KEY);
     let value_name = wide(RUN_VALUE);
     unsafe {
-        if enabled {
-            let mut hkey: HKEY = ptr::null_mut();
-            let mut disposition: u32 = 0;
-            let rc = RegCreateKeyExW(
-                HKEY_CURRENT_USER,
-                subkey.as_ptr(),
-                0,
-                ptr::null(),
-                0,
-                KEY_SET_VALUE,
-                ptr::null(),
-                &mut hkey,
-                &mut disposition,
-            );
-            if rc != 0 {
-                return Err(format!("could not open the startup registry key (code {rc})"));
-            }
-            let command = format!("\"{exe_path}\" --background");
-            let data = wide(&command);
-            let rc = RegSetValueExW(
-                hkey,
-                value_name.as_ptr(),
-                0,
-                REG_SZ,
-                data.as_ptr() as *const u8,
-                (data.len() * 2) as u32,
-            );
-            RegCloseKey(hkey);
-            if rc != 0 {
-                return Err(format!("could not write the startup entry (code {rc})"));
-            }
-        } else {
-            let mut hkey: HKEY = ptr::null_mut();
-            let rc = RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_SET_VALUE, &mut hkey);
-            if rc != 0 {
-                return Ok(()); // key absent: nothing is registered
-            }
-            let rc = RegDeleteValueW(hkey, value_name.as_ptr());
-            RegCloseKey(hkey);
-            // 2 = ERROR_FILE_NOT_FOUND: already absent.
-            if rc != 0 && rc != 2 {
-                return Err(format!("could not remove the startup entry (code {rc})"));
-            }
+        let mut hkey: HKEY = ptr::null_mut();
+        let mut disposition: u32 = 0;
+        let rc = RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            0,
+            ptr::null(),
+            0,
+            KEY_SET_VALUE,
+            ptr::null(),
+            &mut hkey,
+            &mut disposition,
+        );
+        if rc != 0 {
+            return Err(format!("could not open the startup registry key (code {rc})"));
+        }
+        let command = format!("\"{exe_path}\" --background");
+        let data = wide(&command);
+        let rc = RegSetValueExW(
+            hkey,
+            value_name.as_ptr(),
+            0,
+            REG_SZ,
+            data.as_ptr() as *const u8,
+            (data.len() * 2) as u32,
+        );
+        RegCloseKey(hkey);
+        if rc != 0 {
+            return Err(format!("could not write the startup entry (code {rc})"));
         }
     }
     Ok(())
+}
+
+fn delete_run_value() -> Result<(), String> {
+    let subkey = wide(RUN_KEY);
+    let value_name = wide(RUN_VALUE);
+    unsafe {
+        let mut hkey: HKEY = ptr::null_mut();
+        let rc = RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_SET_VALUE, &mut hkey);
+        if rc != 0 {
+            return Ok(()); // key absent: nothing is registered
+        }
+        let rc = RegDeleteValueW(hkey, value_name.as_ptr());
+        RegCloseKey(hkey);
+        // 2 = ERROR_FILE_NOT_FOUND: already absent.
+        if rc != 0 && rc != 2 {
+            return Err(format!("could not remove the startup entry (code {rc})"));
+        }
+    }
+    Ok(())
+}
+
+/// Enable or disable "Start with Windows" for the current user.
+///
+/// Prefers a logon scheduled task with highest privileges so the app starts elevated
+/// (Raw Input then reaches it while admin windows like Task Manager have focus).
+/// Creating that task needs elevation; without it the per-user Run key is used instead,
+/// which still starts the app at login but not elevated.
+pub fn set_autostart(enabled: bool, exe_path: &str) -> Result<(), String> {
+    if enabled {
+        let command = format!("\"{exe_path}\" --background");
+        match run_schtasks(&[
+            "/Create", "/TN", TASK_NAME, "/TR", &command, "/SC", "ONLOGON", "/RL", "HIGHEST", "/F",
+        ]) {
+            Ok(()) => {
+                // Migrate away from the old Run entry so the app never starts twice.
+                delete_run_value()
+            }
+            Err(_) => write_run_value(exe_path),
+        }
+    } else {
+        // Deleting the task needs elevation; ignore failures (absent or not permitted)
+        // and always clear the Run-key fallback.
+        let _ = run_schtasks(&["/Delete", "/TN", TASK_NAME, "/F"]);
+        delete_run_value()
+    }
 }
 
 /// Open an https URL in the user's default browser (only ever called from the Credits panel).

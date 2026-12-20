@@ -4,7 +4,7 @@
 #   -> silent uninstall (removes files, Start with Windows Run value and uninstall entry; keeps settings).
 # Run from the project root. Uses only D: paths (install dir under D:\Temp).
 param(
-    [string]$SetupExe = 'dist\Clackwave-1.2.0-Setup-x64.exe',
+    [string]$SetupExe = 'dist\Clackwave-1.2.1-Setup-x64.exe',
     [string]$InstallDir = 'D:\Temp\Clackwave-install-test',
     [string]$Report = 'logs\installer-test.json',
     [switch]$SkipUiSmoke
@@ -74,16 +74,16 @@ if (Test-Path -LiteralPath $InstallDir) {
 # ---------------------------------------------------------------- 1) silent install
 $setupVer = (Get-Item -LiteralPath $SetupExe).VersionInfo
 $r1 = Run-Setup 'install-1.log'
-Add-Check 'setup_version_1.2.0' ($setupVer.FileVersion -like '1.2.0*' -or $setupVer.ProductVersion -like '1.2.0*') "setup file version=$($setupVer.FileVersion) product=$($setupVer.ProductVersion)"
+Add-Check 'setup_version_1.2.1' ($setupVer.FileVersion -like '1.2.1*' -or $setupVer.ProductVersion -like '1.2.1*') "setup file version=$($setupVer.FileVersion) product=$($setupVer.ProductVersion)"
 $files = @('Clackwave.exe', 'README.txt', 'CREDITS.md', 'LICENSE.txt', 'licenses\CC-BY-4.0.txt', 'licenses\MIT.txt', 'licenses\THIRD-PARTY-NOTICES.txt', 'licenses\Apache-2.0.txt')
 $missing = @($files | Where-Object { -not (Test-Path (Join-Path $InstallDir $_)) })
 Add-Check 'silent_install_succeeds' ($r1.exited -and $r1.code -eq 0 -and $missing.Count -eq 0) "exit=$($r1.code) missing=$($missing -join ',')"
 if ($missing.Count -gt 0) { throw "install did not produce expected files: $($missing -join ', ')" }
 $instVer = (Get-Item -LiteralPath $installedExe).VersionInfo
 $instHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
-Add-Check 'installed_exe_matches_dist' ($instHash -eq $expectedHash -and $instVer.FileVersion -like '1.2.0*') "version=$($instVer.FileVersion) product=$($instVer.ProductName) sha_match=$($instHash -eq $expectedHash)"
+Add-Check 'installed_exe_matches_dist' ($instHash -eq $expectedHash -and $instVer.FileVersion -like '1.2.1*') "version=$($instVer.FileVersion) product=$($instVer.ProductName) sha_match=$($instHash -eq $expectedHash)"
 $entry1 = Get-UninstallEntry
-Add-Check 'uninstall_entry_registered' ($null -ne $entry1 -and $entry1.DisplayName -like 'Clackwave 1.2.0*') "DisplayName=$($entry1.DisplayName) DisplayVersion=$($entry1.DisplayVersion)"
+Add-Check 'uninstall_entry_registered' ($null -ne $entry1 -and $entry1.DisplayName -like 'Clackwave 1.2.1*') "DisplayName=$($entry1.DisplayName) DisplayVersion=$($entry1.DisplayVersion)"
 $unins = Join-Path $InstallDir 'unins000.exe'
 Add-Check 'uninstaller_present' (Test-Path -LiteralPath $unins) ''
 
