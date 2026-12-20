@@ -9,9 +9,9 @@ Contents
 --------
 - Native Linux port: X11 / XWayland window drawn in software, evdev keyboard listener (with an
   XInput2 fallback), audio through PulseAudio/PipeWire (libpulse-simple) or ALSA via libasound.
-- The same 28 sound packs and 127-key sound registry as the Windows version: ten Mechvibes
+- The same 33 sound packs and 127-key sound registry as the Windows version: ten Mechvibes
   built-in packs (Red Switch is the default, plus Blue, Brown, Black and more) and eleven
-  community packs (creamy, thocky, clicky, magnetic and novelty sounds) and two laptop packs (MacBook Scissor, Ultrabook Keys), all credited in
+  community packs (creamy, thocky, clicky, magnetic and novelty sounds) and twelve laptop packs (MacBook Scissor, Ultrabook Keys), all credited in
   CREDITS.md.
 - English (US) and Spanish (ES) on-screen keyboard layouts. Choose Auto, English or EspaÃ±ol under
   "KEYBOARD LANGUAGE" in the sidebar: Auto reads the XKB default layout from the X server
@@ -93,7 +93,7 @@ available under native Wayland. The ENGINE card in the window shows which input 
 Using Clackwave
 ---------------
 - Pick a sound pack: the pack grid shows 8 cards per page; use the "<" / ">" buttons next to
-  "Sound packs" (or the mouse wheel) to flip pages through all 28 packs. Red Switch is the
+  "Sound packs" (or the mouse wheel) to flip pages through all 33 packs. Red Switch is the
   default. The choice is saved.
 - Keyboard language: choose Auto, English or EspaÃ±ol in the sidebar. The on-screen keyboard
   shows the active layout's legends (the Spanish layout adds the Ã‘, Ã‡, Â¡, Â¿, Â´ Â¨ and ` ^ keys,

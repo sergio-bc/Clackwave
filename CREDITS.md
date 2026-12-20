@@ -57,7 +57,7 @@ recorded in `logs/pack-build-report.json`).
 
 ### Laptop packs — CC0 1.0 public domain
 
-The seven laptop packs use a **MacBook Pro (2018) typing recording** by
+The twelve laptop packs use a **MacBook Pro (2018) typing recording** by
 **khenshom** (Freesound sound 565645, <https://freesound.org/s/565645/>),
 released under **CC0 1.0 Universal** (public domain dedication):
 <https://creativecommons.org/publicdomain/zero/1.0/>. CC0 asks for no
@@ -66,11 +66,11 @@ attribution, but the author is credited here anyway.
 - 12 keystroke pairs were cut from the recording and paired into press +
   release combinations; every key maps to one pair, and shared pairs receive
   the same per-key varispeed variants as the other packs.
-- `MacBook Scissor` uses the clips as recorded. The other six are filtered
-  derivatives of the same clips: `Ultrabook Keys` (high-pass, shorter tails),
-  `Butterfly Slick` (strong high-pass, very short),
-  `Deep Thock` (low-pass, fuller body), `Quiet Desk` (mild high-pass, quiet),
-  `Crisp Office` (high-pass, louder snap) and `Warm Membrane` (low-pass, soft).
+- `Laptop Scissor` uses the clips as recorded. The other eleven are filtered
+  derivatives of the same clips (high-pass/low-pass filtering, gain, trimmed
+  tails): `Laptop Thin`, `Laptop Butterfly`, `Laptop Deep Thock`,
+  `Laptop Quiet`, `Laptop Crisp`, `Laptop Warm`, `Laptop Heavy`,
+  `Laptop Tappy`, `Laptop Muted`, `Laptop Bright` and `Laptop Clacky`.
 - Source clips: `temp/upstream/cap-laptop/samples/` in the source project.
 
 ### Changes made to the recordings
@@ -141,15 +141,20 @@ Clackwave's build tool (`tools/packgen`) turns both formats into the bundled
 | 19 | `mad60-he` | MAD60 HE | `mad60-he` | 60 | 67 | derived soft release (127) |
 | 20 | `plastic-keyboard` | 50$ Plastic Keyboard | `50-plastic-keyboard` | 19 | 108 | derived soft release (127) |
 | 21 | `clicky-perfect` | Clicky Perfect | `clicky-perfect` | 9 | 118 | derived soft release (127) |
-| 22 | `macbook-scissor` | MacBook Scissor | `laptop-cap` | 12 | 115 | recorded (127) |
-| 23 | `ultrabook-keys` | Ultrabook Keys | `laptop-thin` | 12 | 115 | recorded (127) |
-| 24 | `butterfly-slick` | Butterfly Slick | `laptop-butterfly` | 12 | 115 | recorded (127) |
-| 25 | `deep-thock` | Deep Thock | `laptop-deep` | 12 | 115 | recorded (127) |
-| 26 | `quiet-desk` | Quiet Desk | `laptop-soft` | 12 | 115 | recorded (127) |
-| 27 | `crisp-office` | Crisp Office | `laptop-crisp` | 12 | 115 | recorded (127) |
-| 28 | `warm-membrane` | Warm Membrane | `laptop-warm` | 12 | 115 | recorded (127) |
+| 22 | `macbook-scissor` | Laptop Scissor | `laptop-cap` | 12 | 115 | recorded (127) |
+| 23 | `ultrabook-keys` | Laptop Thin | `laptop-thin` | 12 | 115 | recorded (127) |
+| 24 | `butterfly-slick` | Laptop Butterfly | `laptop-butterfly` | 12 | 115 | recorded (127) |
+| 25 | `deep-thock` | Laptop Deep Thock | `laptop-deep` | 12 | 115 | recorded (127) |
+| 26 | `quiet-desk` | Laptop Quiet | `laptop-soft` | 12 | 115 | recorded (127) |
+| 27 | `crisp-office` | Laptop Crisp | `laptop-crisp` | 12 | 115 | recorded (127) |
+| 28 | `warm-membrane` | Laptop Warm | `laptop-warm` | 12 | 115 | recorded (127) |
+| 29 | `laptop-heavy` | Laptop Heavy | `laptop-heavy` | 12 | 115 | recorded (127) |
+| 30 | `laptop-tappy` | Laptop Tappy | `laptop-tappy` | 12 | 115 | recorded (127) |
+| 31 | `laptop-muted` | Laptop Muted | `laptop-muted` | 12 | 115 | recorded (127) |
+| 32 | `laptop-bright` | Laptop Bright | `laptop-bright` | 12 | 115 | recorded (127) |
+| 33 | `laptop-clacky` | Laptop Clacky | `laptop-clacky` | 12 | 115 | recorded (127) |
 
-All 28 packs contain 127 unique press waveforms and 127 unique release
+All 33 packs contain 127 unique press waveforms and 127 unique release
 waveforms. Full per-key provenance is in `logs/pack-build-report.json` in the
 source project.
 
