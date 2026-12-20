@@ -39,3 +39,7 @@ Next steps:
 
 - Close the running Clackwave to run the GUI smoke suite (`tests\ui_smoke.ps1`).
 - Optional: commit the 1.2.1 changes and push the source to the repo.
+
+Standing user rule: whenever the app is rebuilt or reopened, update EVERY copy of it
+(dist\Clackwave.exe for the taskbar pin, any installed copy) and restart the running
+instance so no stale version is left anywhere.
