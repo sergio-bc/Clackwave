@@ -1371,6 +1371,17 @@ impl Ui {
             }
             Target::Pack(i) => self.select_pack(i),
             Target::Autostart => self.toggle_autostart(),
+            Target::Elevate => {
+                if win::is_elevated() {
+                    self.show_toast("Already running as administrator", C_GREEN);
+                } else if win::restart_elevated(&self.exe_path) {
+                    // The elevated instance takes over from here.
+                    self.persist();
+                    unsafe { DestroyWindow(self.hwnd) };
+                } else {
+                    self.show_toast("Elevation was cancelled", C_AMBER);
+                }
+            }
             Target::Language(lang) => self.set_language(lang),
             Target::CreditsOpen => {
                 self.credits_open = true;
@@ -1799,6 +1810,41 @@ impl Ui {
 
         // Engine status.
         self.paint_engine_card(g, l.engine_card);
+
+        // Administrator mode: elevation is what lets Raw Input reach the app while
+        // Task Manager, cmd or PowerShell run as administrator.
+        let ac = l.admin_card;
+        self.paint_card(g, ac, 14.0);
+        let elevated = win::is_elevated();
+        self.gfx.fill_circle(g, ac.x + 27.0, ac.y + 24.0, 4.0, if elevated { C_GREEN } else { C_MUTED });
+        self.gfx.text(g, "Administrator mode", RectF::new(ac.x + 40.0, ac.y + 12.0, 260.0, 20.0), 13.0, true, C_TEXT, Align::Near, true);
+        self.gfx.text_ellipsis(
+            g,
+            if elevated {
+                "Running as administrator: key sounds also play inside Task Manager, cmd and PowerShell (admin)."
+            } else {
+                "Hear key sounds inside Task Manager, cmd or PowerShell (admin) by restarting elevated."
+            },
+            RectF::new(ac.x + 40.0, ac.y + 33.0, (ac.w - 40.0 - 24.0 - 230.0).max(120.0), 16.0),
+            9.8,
+            false,
+            C_DIM,
+            Align::Near,
+            true,
+        );
+        let ar = l.admin_btn;
+        let ahov = self.hover == Target::Elevate;
+        let (abg, aborder, afg) = if elevated {
+            (0x141519, C_BORDER, C_MUTED)
+        } else if ahov {
+            (0x24262B, C_BORDER_HI, C_TEXT)
+        } else {
+            (0x1B1C21, C_BORDER, C_TEXT_SOFT)
+        };
+        self.gfx.fill_round(g, ar, 9.0, abg);
+        self.gfx.stroke_round(g, RectF::new(ar.x + 0.5, ar.y + 0.5, ar.w - 1.0, ar.h - 1.0), 8.5, aborder, 1.0);
+        let label = if elevated { "Already administrator" } else { "Restart as administrator" };
+        self.gfx.text(g, label, ar, 10.4, true, afg, Align::Center, true);
     }
 
     fn paint_engine_card(&mut self, g: GpGraphics, ec: RectF) {
@@ -2094,4 +2140,7 @@ impl Ui {
         self.gfx.text(g, "Open mechvibes.com", sb, 10.8, true, text_on(accent), Align::Center, true);
 
         self.gfx.fill_round(g, db, 10.0, if done_hot { 0x2C3345 } else { 0x242A38 });
-       
+        self.gfx.stroke_round(g, RectF::new(db.x + 0.5, db.y + 0.5, db.w - 1.0, db.h - 1.0), 9.5, if done_hot { C_BORDER_HI } else { 0x343C4E }, 1.0);
+        self.gfx.text(g, "Close", db, 10.8, true, if done_hot { C_TEXT } else { C_TEXT_SOFT }, Align::Center, true);
+    }
+}
