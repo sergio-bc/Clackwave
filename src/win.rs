@@ -168,6 +168,22 @@ pub fn is_elevated() -> bool {
     unsafe { windows_sys::Win32::UI::Shell::IsUserAnAdmin() != 0 }
 }
 
+/// Lets lower-integrity processes post `msg` to `hwnd`.
+///
+/// Without this, clicking the taskbar pin while Clackwave runs elevated starts a
+/// non-elevated copy whose "show the running window" PostMessage is silently blocked
+/// by UIPI - the pin would appear to do nothing.
+pub fn allow_message_through_uipi(hwnd: HWND, msg: u32) {
+    unsafe {
+        windows_sys::Win32::UI::WindowsAndMessaging::ChangeWindowMessageFilterEx(
+            hwnd,
+            msg,
+            windows_sys::Win32::UI::WindowsAndMessaging::MSGFLT_ALLOW,
+            ptr::null_mut(),
+        );
+    }
+}
+
 /// Relaunches the app elevated through the UAC consent dialog ("runas" verb).
 /// The child is told to wait for this instance's single-instance mutex instead of
 /// asking it to show a window, so the app survives the handover.

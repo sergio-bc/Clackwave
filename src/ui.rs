@@ -556,6 +556,9 @@ pub fn run(opts: UiOptions) -> i32 {
         return 1;
     }
     apply_dwm(hwnd);
+    // The taskbar pin may start a non-elevated copy while this one runs elevated:
+    // let its "show window" message through UIPI so the pin keeps working.
+    win::allow_message_through_uipi(hwnd, win::show_message_id());
 
     let mut client_rc = RECT { left: 0, top: 0, right: 0, bottom: 250 };
     unsafe {
