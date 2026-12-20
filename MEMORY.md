@@ -32,13 +32,23 @@ Current status (Dec 20 2026):
 Releases (public repo `sergio-bc/Clackwave`):
 
 - v1.2.1: https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1 (installer
-  Clackwave-1.2.1-Setup-x64.exe, 39.36 MB)
+  Clackwave-1.2.1-Setup-x64.exe, re-uploaded with --clobber after each fix)
 - v1.2.0: older release.
 - GitHub CLI at `D:\Tools\gh\gh.exe`, authenticated as `sergio-bc`.
 
+Current fixes in 1.2.1 builds:
+
+- "Restart as administrator" no longer closes the app: the elevated child waits
+  for the single-instance mutex (`--elevated-relaunch`) instead of exiting.
+- Clicking the taskbar pin while Clackwave runs elevated now works: the main
+  window allows the show message through UIPI (ChangeWindowMessageFilterEx).
+- dist\\Clackwave.exe (taskbar pin copy) must always be refreshed after a rebuild;
+  when the running instance is elevated, this needs a UAC-approved helper
+  (temp\\update-dist.ps1) because a non-elevated shell cannot replace it.
+
 Next steps:
 
-- Close the running Clackwave to run the GUI smoke suite (`tests\ui_smoke.ps1`).
+- Close the running Clackwave to run the GUI smoke suite (`tests\\ui_smoke.ps1`).
 - Optional: commit the 1.2.1 changes and push the source to the repo.
 
 Standing user rule: whenever the app is rebuilt or reopened, update EVERY copy of it
