@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const APP_NAME: &str = "Clackwave";
-pub const APP_VERSION: &str = "1.1.0";
+pub const APP_VERSION: &str = "1.2.1";
 pub const APP_ID: &str = "clackwave";
 
 /// `$XDG_CONFIG_HOME` (when absolute) or `$HOME/.config`.

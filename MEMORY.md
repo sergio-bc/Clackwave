@@ -54,3 +54,32 @@ Next steps:
 Standing user rule: whenever the app is rebuilt or reopened, update EVERY copy of it
 (dist\Clackwave.exe for the taskbar pin, any installed copy) and restart the running
 instance so no stale version is left anywhere.
+
+## Second PC (Dec 21 2026) - C: only, no D: drive
+
+- Workspace: `C:\Users\timie\Documents\AI\Clackwave` (git repo, branch main, in sync with
+  origin). There is no D: drive here, so the original `D:\Tools` layout cannot be used.
+  `scripts\rust-env.ps1` was fixed to skip the `D:\Tools` probes safely (`Join-Path` on a
+  missing drive threw under `$ErrorActionPreference='Stop'`); it now also adds
+  `%USERPROFILE%\.cargo\bin` to PATH when cargo is not already available.
+- Tool locations on this PC: Rust/rustup in `%USERPROFILE%\.cargo` + `%USERPROFILE%\.rustup`
+  (default toolchain stable-x86_64-pc-windows-gnu, rustc 1.100.1); MinGW-w64 (WinLibs POSIX
+  UCRT, gcc 16.2.0) from winget at
+  `%LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin`
+  (must be on PATH for dlltool/windres/gcc); Inno Setup 7 at
+  `%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe` (pass `-Iscc` to build-installer.ps1).
+- Verified in this session: `cargo check` OK; `cargo test --release` = 35 passed; headless
+  `--shot` renders for home/settings/about OK; `dist\Clackwave.exe` built and its
+  `--selftest` passed (audio 48 kHz stereo, low latency, no dropped events);
+  `dist\Clackwave-1.2.1-Setup-x64.exe` built (39.36 MB).
+- `src\linux\platform.rs` still had `APP_VERSION = "1.1.0"`; fixed to "1.2.1".
+- `README.md` and `docs\README.txt` were corrupted in the committed repo (every 'a' replaced
+  by 'l' plus mojibake) and stale; both were rewritten. `HANDOFF.md` was updated from the
+  1.1.0 description to the current 1.2.1 state.
+- An elevated Clackwave instance (started 17:03) was running and could not be stopped
+  without a UAC prompt (UIPI blocks the tray-quit message and taskkill is access denied),
+  so the installed copy under `%LOCALAPPDATA%\Programs\Clackwave` could not be updated in
+  this session. Quit it from the tray, then rerun the setup to update that copy.
+- No Google Drive folder and no USB drive exist on this PC (only C:), so the installer
+  upload and the USB transfer must be done from the other computer.
+- No `gh` CLI here, but `git` credentials work (Git Credential Manager, sergio-bc).

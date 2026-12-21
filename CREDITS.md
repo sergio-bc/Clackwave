@@ -1,11 +1,11 @@
 # Clackwave — Credits and licenses
 
-Clackwave version 1.2.0.
+Clackwave version 1.2.1.
 
 ## Keyboard sounds
 
-Clackwave 1.2.0 ships **23 keyboard sound packs**: 10 built-in packs recorded by
-Mechvibes, 11 community sound packs from the Mechvibes sound-pack catalog, and 2
+Clackwave 1.2.1 ships **33 keyboard sound packs**: 10 built-in packs recorded by
+Mechvibes, 11 community sound packs from the Mechvibes sound-pack catalog, and 12
 laptop-keyboard packs made from a public-domain MacBook Pro recording.
 Every pack is credited below with its author and license.
 
