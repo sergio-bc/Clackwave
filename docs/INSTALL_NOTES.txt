@@ -1,4 +1,4 @@
-Clackwave 1.1.0 - notes shown before installation
+Clackwave 1.2.1 - notes shown before installation
 ===================================================
 
 Clackwave plays mechanical-keyboard click sounds while you type in any
@@ -25,14 +25,14 @@ No admin rights needed?
 The default install is per-computer and asks for administrator approval. If
 you choose "Install for me only" (or run setup with /CURRENTUSER), it installs
 without elevation into a per-user folder; use /DIR= to pick any writable
-folder on D:.
+folder.
 
 Sound recordings and credits
 ----------------------------
-Clackwave 1.2.0 includes 23 keyboard sound packs: ten built-in packs with
+Clackwave 1.2.1 includes 33 keyboard sound packs: ten built-in packs with
 "Keyboard sounds from Mechvibes (https://mechvibes.com)" by Hai Nguyen (CC BY
 4.0) and eleven community packs from the Mechvibes catalog under CC BY 4.0 or
-MIT, and two laptop packs built from a CC0 MacBook Pro recording by khenshom, all credited with author and source link in CREDITS.md. The recordings were
+MIT, and twelve laptop packs built from a CC0 MacBook Pro recording by khenshom, all credited with author and source link in CREDITS.md. The recordings were
 modified for Clackwave: sliced per key, trimmed and loudness leveled, duplicate
 or missing keys received tuned per-key variants so every key has its own sound,
 and press-only community packs received soft derived release sounds. See

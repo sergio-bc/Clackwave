@@ -1,9 +1,9 @@
-Clackwave 1.2.0 for Linux
+Clackwave 1.2.1 for Linux
 =========================
 
 Clackwave plays mechanical-keyboard click sounds while you type in any application on your
 desktop. It is a native Rust application (no Electron, no browser engine, no background
-telemetry) with 23 keyboard sound packs and a distinct sound for every key.
+telemetry) with 33 keyboard sound packs and a distinct sound for every key.
 
 Contents
 --------
@@ -11,9 +11,9 @@ Contents
   XInput2 fallback), audio through PulseAudio/PipeWire (libpulse-simple) or ALSA via libasound.
 - The same 33 sound packs and 127-key sound registry as the Windows version: ten Mechvibes
   built-in packs (Red Switch is the default, plus Blue, Brown, Black and more) and eleven
-  community packs (creamy, thocky, clicky, magnetic and novelty sounds) and twelve laptop packs (MacBook Scissor, Ultrabook Keys), all credited in
+  community packs (creamy, thocky, clicky, magnetic and novelty sounds) and twelve laptop packs, all credited in
   CREDITS.md.
-- English (US) and Spanish (ES) on-screen keyboard layouts. Choose Auto, English or EspaÃ±ol under
+- English (US) and Spanish (ES) on-screen keyboard layouts. Choose Auto, English or Español under
   "KEYBOARD LANGUAGE" in the sidebar: Auto reads the XKB default layout from the X server
   (_XKB_RULES_NAMES), then XKB_DEFAULT_LAYOUT and the locale; otherwise it uses English.
 - Installers: a Debian/Ubuntu .deb package, and a portable .tar.gz bundle with install.sh /
@@ -36,11 +36,11 @@ Requirements
 
 Install from the .deb package (Debian, Ubuntu, Linux Mint, ...)
 ---------------------------------------------------------------
-    sudo apt install ./Clackwave-1.1.0-linux-x64.deb
+    sudo apt install ./Clackwave-1.2.1-linux-x64.deb
 
 or
 
-    sudo dpkg -i Clackwave-1.1.0-linux-x64.deb
+    sudo dpkg -i Clackwave-1.2.1-linux-x64.deb
     sudo apt-get -f install
 
 This installs /usr/bin/clackwave, a menu entry (/usr/share/applications/clackwave.desktop),
@@ -55,8 +55,8 @@ Install from the portable .tar.gz bundle
 ----------------------------------------
 Extract and run the installer:
 
-    tar xzf Clackwave-1.1.0-linux-x64.tar.gz
-    cd Clackwave-1.1.0-linux-x64
+    tar xzf Clackwave-1.2.1-linux-x64.tar.gz
+    cd Clackwave-1.2.1-linux-x64
     ./install.sh
 
 By default this installs for the current user only:
@@ -95,8 +95,8 @@ Using Clackwave
 - Pick a sound pack: the pack grid shows 8 cards per page; use the "<" / ">" buttons next to
   "Sound packs" (or the mouse wheel) to flip pages through all 33 packs. Red Switch is the
   default. The choice is saved.
-- Keyboard language: choose Auto, English or EspaÃ±ol in the sidebar. The on-screen keyboard
-  shows the active layout's legends (the Spanish layout adds the Ã‘, Ã‡, Â¡, Â¿, Â´ Â¨ and ` ^ keys,
+- Keyboard language: choose Auto, English or Español in the sidebar. The on-screen keyboard
+  shows the active layout's legends (the Spanish layout adds the Ñ, Ç, ¡, ¿, ´ ¨ and ` ^ keys,
   AltGr on right Alt and the extra < > key next to the left Shift).
 - Volume: drag the Master Volume slider in the sidebar. Volume has a perceptual (squared) curve.
 - Sounds switch, or Ctrl+Alt+M, toggles all sounds on and off (the M keystroke is swallowed on

@@ -1,6 +1,6 @@
 # Clackwave - working memory
 
-Current status (Dec 20 2026):
+Current status (Dec 21 2026):
 
 - App version **1.2.1** with **33 sound packs**: the 21 original Mechvibes packs plus
   **12 laptop packs** made from the CC0 MacBook Pro 2018 recording by khenshom
@@ -49,7 +49,7 @@ Current fixes in 1.2.1 builds:
 Next steps:
 
 - Close the running Clackwave to run the GUI smoke suite (`tests\\ui_smoke.ps1`).
-- Optional: commit the 1.2.1 changes and push the source to the repo.
+- Done: the 1.2.1 docs/changes were committed (`f839438`) and pushed to `origin/main` on Dec 21.
 
 Standing user rule: whenever the app is rebuilt or reopened, update EVERY copy of it
 (dist\Clackwave.exe for the taskbar pin, any installed copy) and restart the running

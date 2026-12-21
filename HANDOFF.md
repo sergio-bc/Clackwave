@@ -50,7 +50,7 @@ It lives in the notification area on Windows, plays a press and a release sound 
 | `cargo test --release` | **35 passed, 0 failed** (`logs\cargo-test.log`) |
 | Headless shots | Home, Settings and About rendered with `--shot` to `temp\shot-home.png`, `temp\shot-settings.png`, `temp\shot-about.png` (no window shown); Home was visually inspected, Settings and About rendered successfully (file sizes checked) |
 | `scripts\build-app.ps1` | Produced `dist\Clackwave.exe`, **70,086,656 bytes (66.84 MiB)**, FileVersion 1.2.1 |
-| `scripts\build-installer.ps1` | Produced `dist\Clackwave-1.2.1-Setup-x64.exe`, **41,274,480 bytes (39.36 MiB)** |
+| `scripts\build-installer.ps1` | Produced `dist\Clackwave-1.2.1-Setup-x64.exe`, **41,274,487 bytes (39.36 MiB)** |
 
 ### 2.2 Not verified for 1.2.1
 
@@ -86,7 +86,7 @@ One custom-drawn Win32 window (GDI+ into a 32-bpp DIB back buffer, dark theme, D
 - **Settings:** Master volume slider, **Keyboard language** (Auto / English / Español), **Start with Windows** toggle, the ENGINE status card (Listening/Muted, buffer and period, key map, output format, input mode) and the **Administrator mode** card with a **Restart as administrator** button.
 - **About:** app card (logo, name, version, key-press counter), the "Stays on this PC" privacy card, and **Quit Clackwave**. There is intentionally **no credits UI**.
 - Tray-first on Windows: closing hides to the tray and keeps playing (one-time hint); quit from the tray menu or the About page.
-- The old 1.1.0 layout (sidebar volume/language controls, modal credits) has been replaced. `docs\screenshot.png` still shows the old 1.1.0 UI - see §11.
+- The old 1.1.0 layout (sidebar volume/language controls, modal credits) has been replaced. `docs\screenshot.png` now shows the 1.2.1 UI (regenerated from a headless render).
 
 ### 3.3 Administrator mode
 
@@ -191,9 +191,9 @@ clackwave.exe --selftest [--report <file.json>] [--allow-injected]
 
 - `cargo check` - OK.
 - `cargo test --release` - **35 passed; 0 failed** (`logs\cargo-test.log`, last line: `test result: ok. 35 passed; ...`). This covers the Windows engine tests, evdev key mapping, layout/Spanish labels, XKB parsing, config/XDG resolution, ring buffer, resampler, pack parsing and 33-pack header checks, per-pack unique waveforms, mixer/gain, and the software-renderer tests.
-- `--shot` renders - `temp\shot-home.png`, `temp\shot-settings.png`, `temp\shot-about.png`; visually inspected (Home: Blue Switch loaded, Spanish ISO keyboard, pack grid; Settings: volume, language, autostart, engine, administrator mode; About: version 1.2.1, key-press counter, privacy, quit).
+- `--shot` renders - `temp\shot-home.png`, `temp\shot-settings.png`, `temp\shot-about.png`; Home visually inspected (Blue Switch loaded, Spanish ISO keyboard, pack grid); Settings and About rendered successfully (file sizes checked).
 - `scripts\build-app.ps1` - `dist\Clackwave.exe`, 70,086,656 bytes, FileVersion/ProductVersion 1.2.1, ProductName Clackwave.
-- `scripts\build-installer.ps1` - `dist\Clackwave-1.2.1-Setup-x64.exe`, 41,277,170 bytes.
+- `scripts\build-installer.ps1` - `dist\Clackwave-1.2.1-Setup-x64.exe`, 41,274,487 bytes.
 
 Everything else below about tests/audio is **historical** and must be re-run for 1.2.1 before being claimed again.
 
@@ -307,7 +307,7 @@ python -B scripts\make_icon.py                                                 #
 
 - **GUI smoke suite not run for 1.2.1.** `tests\ui_smoke.ps1` has to run with no other Clackwave instance open; it was written for the previous UI generation and may need updates for the 1.2.x redesign.
 - **Linux port never run on real Linux.** It was cross-compiled and statically checked in earlier rounds (ELF/glibc/dependencies, `bash -n`, `--help`, package layout), but no X server, audio stack, evdev device or `dpkg` install has ever executed it. Expect possible runtime bugs in FFI struct layouts, X11 event handling, evdev ioctls and audio pacing. The Linux-only modules are compile-checked only on Windows.
-- **Documentation is in flux.** `README.md` and `docs\README.txt` were corrupted in the repo and are being rewritten; at the time of writing both read 1.2.1 / 33 packs, but re-check them before packaging. `docs\screenshot.png` still shows the 1.1.0 UI (old sidebar, v1.1.0 footer) - regenerate it from a 1.2.1 `--shot`. `CREDITS.md` still said 1.2.0 / 23 packs when this document was written - update it to 1.2.1 / 33 packs.
+- **Documentation repaired in this session.** `README.md`, `docs\README.txt` (previously corrupted), `CREDITS.md` (now 1.2.1 / 33 packs), `docs\INSTALL_NOTES.txt`, `docs\README-linux.txt` and `docs\screenshot.png` (regenerated from a 1.2.1 `--shot`) are up to date; re-check them after future changes.
 - **`src\linux\platform.rs` version drift was fixed in this session** (`APP_VERSION` was 1.1.0, now 1.2.1). Any version bump must update both `src\win.rs` and `src\linux\platform.rs`; `build-linux.ps1` checks they agree.
 - **No human listening test** - audio correctness is verified programmatically (rendered voices, non-zero buffers, peak caps, timing), but subjective sound quality across 33 packs has not been judged by ear. Test at moderate volume, never full volume.
 - **Unsigned binaries:** no code-signing certificate; SmartScreen may warn on other PCs ("More info - Run anyway"). No antivirus scan was run.
@@ -341,7 +341,7 @@ python -B scripts\make_icon.py                                                 #
 - `vendor\libgdiplus.a` - static GDI+ import library.
 - `licenses\` - CC-BY-4.0, MIT, Apache-2.0, THIRD-PARTY-NOTICES, DejaVu fonts license.
 - `research\01..05-*.md` - preserved design research (never delete).
-- `docs\` - `README.txt` (Windows guide, 1.2.1), `README-linux.txt`, `INSTALL_NOTES.txt`, `screenshot.png` (still 1.1.0 UI).
+- `docs\` - `README.txt` (Windows guide, 1.2.1), `README-linux.txt`, `INSTALL_NOTES.txt`, `screenshot.png` (1.2.1 UI).
 - `scripts\` - `rust-env.ps1`, `build-app.ps1`, `build-installer.ps1`, `build-resource.ps1`, `build-packs.ps1`, `fetch_packs.ps1`, `package.ps1`, `verify.ps1`, `build-linux.ps1`, `make_icon.py`, `installer\Clackwave.iss`, `linux\*`.
 - `tests\` - `ui_smoke.ps1`, `verify_installer.ps1`, `verify_portable.ps1`, `verify_linux_bundle.ps1`, `ui_probe.ps1`, `send_keys.ps1`, `capture_window.ps1`.
 - `logs\` - test/build reports (`cargo-test.log`, `cargo-build.log`, `installer-build.log`, `pack-build-report.json`, old 1.1.0 reports and independent reviews).
@@ -350,14 +350,14 @@ python -B scripts\make_icon.py                                                 #
 
 ## 13. Release and distribution record
 
-**v1.2.1** is published at <https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1> (installer asset `Clackwave-1.2.1-Setup-x64.exe`; per `MEMORY.md` it was re-uploaded with `--clobber` after fixes). The source is on branch `main`. No git commands were run while producing this document.
+**v1.2.1** is published at <https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1> (installer asset `Clackwave-1.2.1-Setup-x64.exe`; per `MEMORY.md` it was re-uploaded with `--clobber` after fixes). The source is on branch `main`. The documentation repairs were committed as `f839438` and pushed to `origin/main`.
 
 Local artifacts in this workspace (built 2026-12-21):
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
 | `dist\Clackwave.exe` | 70,086,656 | `445d5a7c3e8e2e14b453526c7c9ff5199539717043a5fbc4cf9300fa14538d9a` |
-| `dist\Clackwave-1.2.1-Setup-x64.exe` | 41,277,170 | `733522af2f7eca0b1b14c56993d0e65aeabc9895ca4af0460562c8c2e4e3cbfe` |
+| `dist\Clackwave-1.2.1-Setup-x64.exe` | 41,274,487 | `9698146ec977dcbe7464a3e3b4709c2c78bdf30b58c1492bae1763446ce57679` |
 
 These hashes change after any rebuild - recompute with `Get-FileHash <file> -Algorithm SHA256` and write `dist\SHA256SUMS.txt` after the final packaging run. The portable ZIP, project ZIP and Linux packages for 1.2.1 do not exist yet in this workspace.
 
@@ -367,7 +367,7 @@ Standing user rules for distribution: keep the app and installer at the same lat
 
 1. **Run the GUI smoke suite** with every Clackwave instance closed: `tests\ui_smoke.ps1 -Exe dist\Clackwave.exe`. Fix the script or the UI if the 1.2.x redesign broke selectors/coordinates, then re-run.
 2. **Run `tests\verify_installer.ps1`** on a machine where installing is acceptable, then produce a **portable ZIP** (`scripts\package.ps1`) and run `tests\verify_portable.ps1`. Finally run the full `scripts\verify.ps1`.
-3. **Regenerate the release docs:** `docs\screenshot.png` from the 1.2.1 UI (`--shot`), and check `README.md`, `docs\README.txt`, `CREDITS.md` (currently 1.2.0 / 23 packs) and `docs\INSTALL_NOTES.txt` for 1.2.1 / 33 packs.
+3. **Release docs:** `docs\screenshot.png`, `README.md`, `docs\README.txt`, `CREDITS.md`, `docs\INSTALL_NOTES.txt` and `docs\README-linux.txt` were regenerated for 1.2.1 in this session - keep them in sync with future changes.
 4. **Produce the 1.2.1 project ZIP** (with research) and copy it to the USB drive when attached; upload the installer to Google Drive.
 5. **Optional but valuable:** run the Linux build on a real Linux machine (X11 and Wayland/XWayland, PulseAudio/PipeWire and ALSA, with/without the `input` group), fix runtime issues, then rebuild the Linux packages.
 6. **Optional polish:** human listening pass; code signing; accessibility tree/Tab navigation; pack import; per-app profiles; high-DPI/multi-monitor tests; tests for default-device switching and `TaskbarCreated`.
@@ -376,7 +376,7 @@ Standing user rules for distribution: keep the app and installer at the same lat
 ## 15. Handoff notes for the next session
 
 - This PC is the **C:-only second computer**; the D: paths in scripts and old logs are for the original PC and are skipped automatically. Do not create or use a D: drive here.
-- The git clone is at the workspace root (`.git\` present). Branch `main`, tag `v1.2.1`. No git commands were run in this session; check `git status` before committing.
+- The git clone is at the workspace root (`.git\` present). Branch `main`, tag `v1.2.1`. The docs commit `f839438` was pushed to `origin/main` in this session; check `git status` before new work.
 - No secrets belong in the workspace or in any ZIP. The GitHub CLI login from the original PC is machine-specific.
-- The current `README.md` / `docs\README.txt` were being rewritten while this handoff was written; treat the working tree as possibly in flux and re-read the files before editing.
+- `README.md` / `docs\README.txt` were rewritten and committed in `f839438`; re-read files before editing since work continues.
 - Start by reading `MEMORY.md`, then this document, then `research\01..05` if you need the original design rationale.
