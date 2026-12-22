@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteValueW,
-    RegOpenKeyExW, RegSetValueExW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, REG_SZ, RegCloseKey,
+    RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW,
 };
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 
@@ -22,6 +22,8 @@ pub const WM_APP_HOTKEY: u32 = 0x8000 + 11;
 pub const WM_APP_SHOW: u32 = 0x8000 + 12;
 pub const WM_APP_TRAY: u32 = 0x8000 + 13;
 pub const WM_APP_TRAY_CMD: u32 = 0x8000 + 14;
+/// Posted by updater worker threads after they change the shared update state.
+pub const WM_APP_UPDATE: u32 = 0x8000 + 15;
 
 // Tray menu command IDs.
 pub const CMD_TRAY_OPEN: u32 = 101;
@@ -155,7 +157,30 @@ pub fn set_autostart(enabled: bool, exe_path: &str) -> Result<(), String> {
     }
 }
 
-/// Open an https URL in the user's default browser (only ever called from the Credits panel).
+/// Inno Setup uninstall subkey of Clackwave (AppId from scripts/installer/Clackwave.iss).
+const UNINSTALL_SUBKEY: &str =
+    "Microsoft\\Windows\\CurrentVersion\\Uninstall\\{B7A1D3E5-2C4F-4E6A-8B9D-0F1E2D3C4B5A}_is1";
+
+fn reg_key_exists(root: HKEY, subkey: &str) -> bool {
+    let name = wide(subkey);
+    unsafe {
+        let mut hkey: HKEY = ptr::null_mut();
+        if RegOpenKeyExW(root, name.as_ptr(), 0, KEY_READ, &mut hkey) != 0 {
+            return false;
+        }
+        RegCloseKey(hkey);
+        true
+    }
+}
+
+/// True when Clackwave was installed for all users (machine-wide uninstall entry exists).
+/// The updater uses this to pass /ALLUSERS instead of /CURRENTUSER to the installer.
+pub fn installed_for_all_users() -> bool {
+    reg_key_exists(HKEY_LOCAL_MACHINE, &format!("Software\\{UNINSTALL_SUBKEY}"))
+        || reg_key_exists(HKEY_LOCAL_MACHINE, &format!("Software\\WOW6432Node\\{UNINSTALL_SUBKEY}"))
+}
+
+/// Open an https URL in the user's default browser (credits panel and the updater).
 pub fn open_url(hwnd: HWND, url: &str) -> bool {
     let op = wide("open");
     let target = wide(url);

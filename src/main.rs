@@ -124,6 +124,12 @@ fn print_help() {
     } else {
         "Settings live in $XDG_CONFIG_HOME/Clackwave or ~/.config/Clackwave (installed) or data/ (portable package)."
     };
+    // The Linux UI has no automatic update check, so say so instead of accepting a silent no-op.
+    let no_update_check = if cfg!(windows) {
+        "--no-update-check     Do not check for updates automatically at startup"
+    } else {
+        "--no-update-check     Accepted for compatibility; this build never checks for updates automatically"
+    };
     println!(
         "Clackwave {} - low-latency mechanical keyboard sounds for {}\n\
          \n\
@@ -137,18 +143,19 @@ fn print_help() {
          \t--selftest            Run automated audio/input checks without opening the window, then exit\n\
          \t--report <file>       With --selftest: write the JSON report to <file>\n\
          \t--shot <file>         Testing: render one frame offscreen to a PNG and exit (no window shown)\n\
-         \t--shot-page <name>    With --shot: page to render (home, settings, about, credits)\n\
+         \t--shot-page <name>    With --shot: page to render (home, settings, about, credits, update)\n\
          \t--elevated-relaunch   Internal: wait for the previous instance to exit (admin restart)\n\
          \t--check-update        Check GitHub for a newer release, print the result and exit\n\
+         \t                      (exit code: 0 up to date, 2 update available, 1 check failed)\n\
          \t--update-url <url>    With --check-update: read the manifest from <url> instead\n\
-         \t--no-update-check     Do not check for updates automatically at startup\n\
+         \t{}\n\
          \t--allow-injected      Testing only: also listen to software-injected keystrokes\n\
          \t--version             Print the version and exit\n\
          \t--help                Print this help and exit\n\
          \n\
          {}\n\
          Sound recordings: Keyboard sounds from Mechvibes (https://mechvibes.com), CC BY 4.0.",
-        win::APP_VERSION, PLATFORM_NAME, usage, settings
+        win::APP_VERSION, PLATFORM_NAME, usage, no_update_check, settings
     );
 }
 
@@ -257,6 +264,13 @@ fn main() {
                 std::process::exit(if newer { 2 } else { 0 });
             }
             Err(e) => {
+                // Keep --report useful when the check itself fails (offline, no release yet).
+                if let Some(path) = &cli.report {
+                    let text = format!("current={}\nerror={e}\n", win::APP_VERSION);
+                    if let Err(we) = std::fs::write(path, text) {
+                        eprintln!("Clackwave: cannot write {}: {we}", path.display());
+                    }
+                }
                 eprintln!("Clackwave: update check failed: {e}");
                 std::process::exit(1);
             }
@@ -312,13 +326,14 @@ fn main() {
 
     let settings = config::load_settings(&data_dir);
     tracer.line(&format!(
-        "app: start version={} data_dir={} background={} pack={} volume={} muted={}",
+        "app: start version={} data_dir={} background={} pack={} volume={} muted={} no_update_check={}",
         win::APP_VERSION,
         data_dir.display(),
         cli.background as u8,
         settings.pack_id,
         settings.volume,
-        settings.muted as u8
+        settings.muted as u8,
+        cli.no_update_check as u8
     ));
 
     let opts = ui::UiOptions {
@@ -330,6 +345,9 @@ fn main() {
         exe_path,
         shot: cli.shot.clone(),
         shot_page: cli.shot_page.clone(),
+        // The in-app updater is Windows-only; the Linux UI has no such option.
+        #[cfg(windows)]
+        no_update_check: cli.no_update_check,
     };
     let code = ui::run(opts);
     tracer.line(&format!("app: exit code={code}"));

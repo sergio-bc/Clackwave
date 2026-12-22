@@ -69,6 +69,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\Clackwave.exe"; Description: "Launch Clackwave"; Flags: nowait runasoriginaluser; Check: UpdateLaunchRequested
 
 [Code]
 // Clackwave uses FindWindow/PostMessage only to politely ask a running copy to quit (the same
@@ -141,4 +142,11 @@ begin
     // Remove the optional "Start with Windows" entry for the current user.
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Clackwave');
   end;
+end;
+
+// Silent update relaunch: the updater starts the setup with /LAUNCH=1 so Clackwave is started
+// again (as the original user) once the new version has been installed.
+function UpdateLaunchRequested: Boolean;
+begin
+  Result := CompareText(ExpandConstant('{param:LAUNCH|0}'), '1') = 0;
 end;

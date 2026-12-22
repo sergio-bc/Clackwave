@@ -160,7 +160,7 @@ def build_deb(stage_dir: str, out_path: str, version: str, script_dir: str) -> N
         f"Recommends: libpulse0 | libasound2\n"
         f"Description: mechanical keyboard click sounds while you type\n"
         f" Clackwave plays mechanical-keyboard click sounds while you type in any application.\n"
-        f" It includes 21 keyboard sound packs (built-in Mechvibes recordings plus community\n"
+        f" It includes 33 keyboard sound packs (built-in Mechvibes recordings plus community\n"
         f" packs, Red Switch by default) with a distinct sound for every key, English and Spanish\n"
         f" on-screen keyboard layouts, a live on-screen keyboard and low-latency audio output\n"
         f" through PulseAudio/PipeWire (libpulse-simple) or ALSA (libasound).\n"

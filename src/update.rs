@@ -6,13 +6,15 @@
 //! file is platform independent; the network transport lives behind `cfg` further
 //! down (WinHTTP on Windows, a `curl`/`wget` child process on Linux).
 //!
-//! Two sources are tried, mirroring the release layout:
-//!   1. the GitHub API for the latest release (richest data, rate limited);
-//!   2. `updates.json`, a manifest attached to every release (always available).
+//! The primary source is `updates.json`, the manifest attached to every release:
+//! it needs no token and is not rate limited. The GitHub API payload parser
+//! (`release_from_api`, with `RELEASES_API` as its endpoint) is kept for tests and
+//! tools that already have that JSON; the app itself never calls the API.
 
 use std::fmt;
 
 /// GitHub API endpoint for the latest Clackwave release.
+/// Not fetched by the app (the manifest is the primary source); kept for tests and tools.
 pub const RELEASES_API: &str = "https://api.github.com/repos/sergio-bc/Clackwave/releases/latest";
 /// Manifest attached to every release (no rate limit, no token).
 pub const RELEASES_MANIFEST: &str =
@@ -34,9 +36,12 @@ pub fn normalize_version(raw: &str) -> Option<String> {
     Some(trimmed.to_string())
 }
 
+/// Numeric parts of a normalized version. A part that does not fit in u64 is
+/// saturated instead of dropped, so it still compares as huge and never shifts the
+/// following parts into the wrong position (1.<huge>.5 must stay newer than 1.5).
 fn version_parts(version: &str) -> Vec<u64> {
     normalize_version(version)
-        .map(|v| v.split('.').filter_map(|p| p.parse::<u64>().ok()).collect())
+        .map(|v| v.split('.').map(|p| p.parse::<u64>().unwrap_or(u64::MAX)).collect())
         .unwrap_or_default()
 }
 
@@ -105,7 +110,7 @@ impl Json {
 
 /// Parses a complete JSON document; returns None on any syntax error.
 pub fn parse_json(text: &str) -> Option<Json> {
-    let mut parser = JsonParser { bytes: text.as_bytes(), pos: 0 };
+    let mut parser = JsonParser { bytes: text.as_bytes(), pos: 0, depth: 0 };
     let value = parser.value()?;
     parser.skip_ws();
     if parser.pos == parser.bytes.len() {
@@ -115,9 +120,13 @@ pub fn parse_json(text: &str) -> Option<Json> {
     }
 }
 
+/// Deepest nesting the reader accepts; a hostile document cannot overflow the stack.
+const MAX_JSON_DEPTH: usize = 64;
+
 struct JsonParser<'a> {
     bytes: &'a [u8],
     pos: usize,
+    depth: usize,
 }
 
 impl JsonParser<'_> {
@@ -146,6 +155,16 @@ impl JsonParser<'_> {
     }
 
     fn value(&mut self) -> Option<Json> {
+        if self.depth >= MAX_JSON_DEPTH {
+            return None;
+        }
+        self.depth += 1;
+        let value = self.value_inner();
+        self.depth -= 1;
+        value
+    }
+
+    fn value_inner(&mut self) -> Option<Json> {
         self.skip_ws();
         match self.peek()? {
             b'{' => self.object(),
@@ -302,6 +321,49 @@ impl UpdateInfo {
     }
 }
 
+// ---------------------------------------------------------------------------
+// In-app updater state
+// ---------------------------------------------------------------------------
+
+/// How often the app checks for updates on its own.
+#[cfg_attr(not(windows), allow(dead_code))] // the in-app updater is Windows-only for now
+pub const CHECK_INTERVAL_SECS: u64 = 24 * 60 * 60;
+
+/// Seconds since the Unix epoch (0 when the system clock is before 1970).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn now_unix() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Live state of the in-app updater, shared between the UI thread and its workers.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Clone, Debug, PartialEq)]
+pub enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+    Available(UpdateInfo),
+    Downloading(UpdateInfo),
+    Installing(UpdateInfo),
+    Failed(String),
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl UpdateState {
+    /// True while a check or an install is in flight; action buttons are ignored then.
+    pub fn is_busy(&self) -> bool {
+        matches!(self, UpdateState::Checking | UpdateState::Downloading(_) | UpdateState::Installing(_))
+    }
+
+    /// True when the last check finished successfully (used to stamp `last_update_check`).
+    pub fn check_succeeded(&self) -> bool {
+        matches!(self, UpdateState::UpToDate | UpdateState::Available(_))
+    }
+}
+
 fn lower(name: &str) -> String {
     name.to_ascii_lowercase()
 }
@@ -365,10 +427,17 @@ fn info_from_parts(version: Option<String>, notes: Option<String>, page: Option<
     Some(UpdateInfo {
         version,
         notes: notes.unwrap_or_default(),
-        page: page.unwrap_or_else(|| RELEASES_PAGE.to_string()),
+        page: trusted_page(page),
         windows,
         linux,
     })
+}
+
+/// The manifest may name any page URL; only GitHub-owned HTTPS pages are used,
+/// otherwise the known releases page is opened instead.
+fn trusted_page(page: Option<String>) -> String {
+    page.filter(|p| parse_https_url(p).map(|u| is_trusted_host(&u.host)).unwrap_or(false))
+        .unwrap_or_else(|| RELEASES_PAGE.to_string())
 }
 
 /// Parses a GitHub "latest release" payload (`/releases/latest`).
@@ -559,6 +628,11 @@ pub struct HttpsUrl {
 
 /// Parses an absolute HTTPS URL; rejects other schemes, empty hosts and odd characters.
 pub fn parse_https_url(url: &str) -> Option<HttpsUrl> {
+    // Whitespace and control characters are split differently by HTTP clients than
+    // by this parser, so reject them before looking at the shape of the URL.
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
     let rest = url.strip_prefix("https://")?;
     let (host, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
@@ -576,7 +650,8 @@ pub fn parse_https_url(url: &str) -> Option<HttpsUrl> {
 
 /// True for the GitHub-owned hosts the updater downloads from.
 pub fn is_trusted_host(host: &str) -> bool {
-    host == "github.com" || host.ends_with(".githubusercontent.com")
+    let host = host.to_ascii_lowercase();
+    host == "github.com" || host == "api.github.com" || host.ends_with(".githubusercontent.com")
 }
 
 #[cfg(windows)]
@@ -585,8 +660,14 @@ fn wide(s: &str) -> Vec<u16> {
 }
 
 /// Fetches an HTTPS URL into memory. Redirects that downgrade to plain HTTP are
-/// refused by the platform client, and the response is capped at `limit` bytes.
+/// refused on every platform (WinHTTP by policy on Windows, curl `--proto-redir`
+/// or the manual wget redirect loop on Linux), and the response is capped at
+/// `limit` bytes.
 pub fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    let parsed = parse_https_url(url).ok_or_else(|| format!("unsupported update URL: {url}"))?;
+    if !is_trusted_host(&parsed.host) {
+        return Err(format!("refusing to download from untrusted host: {}", parsed.host));
+    }
     http_get_impl(url, limit)
 }
 
@@ -594,6 +675,7 @@ pub fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
 fn http_get_impl(url: &str, limit: u64) -> Result<Vec<u8>, String> {
     use std::ffi::c_void;
     use std::ptr;
+    use std::time::{Duration, Instant};
     use windows_sys::Win32::Networking::WinHttp::{
         WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable,
         WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
@@ -674,9 +756,16 @@ fn http_get_impl(url: &str, limit: u64) -> Result<Vec<u8>, String> {
         }
         // Schannel validates the server certificate against the Windows store;
         // nothing here may weaken that.
+        // The socket timeouts above bound single operations only, so a server that
+        // trickles data could keep this loop alive forever. Cap the whole download.
+        const DOWNLOAD_DEADLINE: Duration = Duration::from_secs(180);
+        let deadline = Instant::now() + DOWNLOAD_DEADLINE;
         let mut out = Vec::new();
         let mut buf = [0u8; 16 * 1024];
         loop {
+            if Instant::now() >= deadline {
+                return Err(format!("download from {url} timed out"));
+            }
             let mut available: u32 = 0;
             if WinHttpQueryDataAvailable(request.0, &mut available) == 0 {
                 return Err("WinHttpQueryDataAvailable failed".to_string());
@@ -701,28 +790,192 @@ fn http_get_impl(url: &str, limit: u64) -> Result<Vec<u8>, String> {
     }
 }
 
+/// Overall deadline for one download; curl and wget also get their own limits.
+#[cfg(not(windows))]
+const DOWNLOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Redirects the wget fallback follows by hand (wget cannot restrict their scheme).
+#[cfg(not(windows))]
+const MAX_WGET_REDIRECTS: usize = 5;
+
+/// Reads `child`'s stdout with an overall deadline and the size cap, then waits for
+/// it. Stderr belongs to the caller. The child is killed when the deadline is hit.
+#[cfg(not(windows))]
+fn read_download(
+    child: &mut std::process::Child,
+    url: &str,
+    limit: u64,
+) -> Result<(Vec<u8>, std::process::ExitStatus), String> {
+    use std::io::Read;
+    use std::sync::mpsc;
+    use std::time::Instant;
+
+    let Some(mut stdout) = child.stdout.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err("cannot read the downloader output".to_string());
+    };
+    // Read on a helper thread so a stalled server cannot block the deadline.
+    let (tx, rx) = mpsc::sync_channel::<std::io::Result<Vec<u8>>>(16);
+    let reader = std::thread::spawn(move || {
+        let mut buf = [0u8; 16 * 1024];
+        loop {
+            match stdout.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    if tx.send(Ok(buf[..n].to_vec())).is_err() {
+                        break;
+                    }
+                }
+                Err(e) => {
+                    let _ = tx.send(Err(e));
+                    break;
+                }
+            }
+        }
+    });
+
+    let deadline = Instant::now() + DOWNLOAD_TIMEOUT;
+    let mut out = Vec::new();
+    let mut failure = None;
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            failure = Some(format!("download from {url} timed out"));
+            break;
+        }
+        match rx.recv_timeout(remaining) {
+            Ok(Ok(chunk)) => {
+                // Enforce the cap chunk by chunk, before the whole body is in memory.
+                if out.len() as u64 + chunk.len() as u64 > limit {
+                    failure = Some(format!("response from {url} is larger than {limit} bytes"));
+                    break;
+                }
+                out.extend_from_slice(&chunk);
+            }
+            Ok(Err(e)) => {
+                failure = Some(format!("reading the download failed: {e}"));
+                break;
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                failure = Some(format!("download from {url} timed out"));
+                break;
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+    }
+
+    if let Some(message) = failure {
+        // Closing the channel and killing the child unblocks the reader thread.
+        drop(rx);
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = reader.join();
+        return Err(message);
+    }
+    let status = child.wait().map_err(|e| format!("waiting for the download failed: {e}"))?;
+    let _ = reader.join();
+    Ok((out, status))
+}
+
 #[cfg(not(windows))]
 fn http_get_impl(url: &str, limit: u64) -> Result<Vec<u8>, String> {
-    use std::process::Command;
+    use std::process::{Command, Stdio};
+
     parse_https_url(url).ok_or_else(|| format!("unsupported update URL: {url}"))?;
     let cap = limit.to_string();
-    let output = match Command::new("curl")
-        .args(["-fsSL", "--proto", "=https", "--max-filesize", &cap, "--max-time", "60", url])
-        .output()
-    {
-        Ok(out) => out,
-        Err(_) => Command::new("wget")
-            .args(["-q", "-O", "-", "--https-only", url])
-            .output()
-            .map_err(|e| format!("no downloader available (curl or wget): {e}"))?,
+    // --proto-redir refuses redirects that downgrade to plain HTTP.
+    let curl = Command::new("curl")
+        .args([
+            "-fsSL",
+            "--proto",
+            "=https",
+            "--proto-redir",
+            "=https",
+            "--max-filesize",
+            &cap,
+            "--max-time",
+            "60",
+            url,
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn();
+    let mut child = match curl {
+        Ok(child) => child,
+        Err(_) => return wget_get(url, limit),
     };
-    if !output.status.success() {
-        return Err(format!("download failed for {url} (exit {:?})", output.status.code()));
+    let (body, status) = read_download(&mut child, url, limit)?;
+    if status.success() {
+        Ok(body)
+    } else {
+        Err(format!("download failed for {url} (exit {:?})", status.code()))
     }
-    if output.stdout.len() as u64 > limit {
-        return Err(format!("response from {url} is larger than {limit} bytes"));
+}
+
+/// wget fallback. `--https-only` only restricts recursive downloads, so redirects
+/// are followed here by hand: every hop must be HTTPS or the download is refused.
+#[cfg(not(windows))]
+fn wget_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+
+    let mut current = url.to_string();
+    for _ in 0..=MAX_WGET_REDIRECTS {
+        let mut child = Command::new("wget")
+            // --max-redirect=0 stops wget before it follows a redirect we did not check.
+            .args([
+                "-O",
+                "-",
+                "--https-only",
+                "--max-redirect=0",
+                "--timeout=60",
+                "--tries=1",
+                "--server-response",
+                &current,
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("no downloader available (curl or wget): {e}"))?;
+        // Drain stderr in parallel (progress output can be long) and keep its start,
+        // which holds the response headers with a possible Location line.
+        let stderr_reader = child.stderr.take().map(|mut stderr| {
+            std::thread::spawn(move || {
+                let mut log = Vec::new();
+                let mut buf = [0u8; 4096];
+                loop {
+                    match stderr.read(&mut buf) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => {
+                            if log.len() < 16 * 1024 {
+                                log.extend_from_slice(&buf[..n]);
+                            }
+                        }
+                    }
+                }
+                String::from_utf8_lossy(&log).into_owned()
+            })
+        });
+        let result = read_download(&mut child, &current, limit);
+        let log = stderr_reader.map(|reader| reader.join().unwrap_or_default()).unwrap_or_default();
+        let (body, status) = result?;
+        let location = log.lines().find_map(|line| {
+            let rest = line.trim().strip_prefix("Location:")?.trim();
+            Some(rest.trim_end_matches("[following]").trim().to_string())
+        });
+        match location {
+            Some(next) => {
+                if !next.to_ascii_lowercase().starts_with("https://") {
+                    return Err(format!("refusing a non-HTTPS redirect from {current} to {next}"));
+                }
+                current = next;
+            }
+            None if status.success() => return Ok(body),
+            None => return Err(format!("download failed for {current} (exit {:?})", status.code())),
+        }
     }
-    Ok(output.stdout)
+    Err(format!("too many redirects while downloading {url}"))
 }
 
 /// Downloads and parses `updates.json` (or `url_override`, used by tests).
@@ -758,9 +1011,14 @@ mod tests {
         assert!(parse_https_url("http://github.com/x").is_none());
         assert!(parse_https_url("https:///missing-host").is_none());
         assert!(parse_https_url("https://exa mple.com/x").is_none());
+        assert!(parse_https_url("https://github.com/a\tb").is_none());
+        assert!(parse_https_url("https://github.com/a\nb").is_none());
         assert!(is_trusted_host("github.com"));
+        assert!(is_trusted_host("api.github.com"));
         assert!(is_trusted_host("objects.githubusercontent.com"));
         assert!(!is_trusted_host("evil.com"));
+        assert!(!is_trusted_host("github.com.evil.com"));
+        assert!(!is_trusted_host("evil-githubusercontent.com"));
     }
 
     #[test]
@@ -779,6 +1037,26 @@ mod tests {
         assert!(!is_newer("1.2", "1.2.1"));
         assert!(!is_newer("garbage", "1.2.1"));
         assert!(!is_newer("1.2.1", "garbage"));
+        // A part too large for u64 saturates instead of being dropped (which made
+        // 1.<huge>.5 compare equal to 1.5).
+        assert!(is_newer("1.99999999999999999999.5", "1.5"));
+        assert!(!is_newer("1.5", "1.99999999999999999999.5"));
+        assert!(is_newer("2", "1.99999999999999999999"));
+    }
+
+    #[test]
+    fn update_state_tracks_progress() {
+        let info = UpdateInfo { version: "1.3.0".into(), ..UpdateInfo::default() };
+        assert!(!UpdateState::Idle.is_busy());
+        assert!(UpdateState::Checking.is_busy());
+        assert!(UpdateState::Downloading(info.clone()).is_busy());
+        assert!(UpdateState::Installing(info.clone()).is_busy());
+        assert!(!UpdateState::Available(info.clone()).is_busy());
+        assert!(UpdateState::Available(info.clone()).check_succeeded());
+        assert!(UpdateState::UpToDate.check_succeeded());
+        assert!(!UpdateState::Failed("offline".into()).check_succeeded());
+        assert_eq!(UpdateState::Available(info.clone()), UpdateState::Available(info));
+        assert_ne!(UpdateState::Idle, UpdateState::Checking);
     }
 
     #[test]
@@ -790,6 +1068,17 @@ mod tests {
         assert!(parse_json("[1,]").is_none());
         assert!(parse_json("{} trailing").is_none());
         assert!(parse_json(r#""\ud83d""#).is_none());
+    }
+
+    #[test]
+    fn json_reader_rejects_excessive_nesting() {
+        // One value call per array plus one for the scalar: the scalar sits at depth n.
+        let allowed = format!("{}1{}", "[".repeat(MAX_JSON_DEPTH - 1), "]".repeat(MAX_JSON_DEPTH - 1));
+        assert!(parse_json(&allowed).is_some());
+        let too_deep = format!("{}1{}", "[".repeat(MAX_JSON_DEPTH), "]".repeat(MAX_JSON_DEPTH));
+        assert!(parse_json(&too_deep).is_none());
+        let objects = format!("{}1{}", "{\"a\":".repeat(MAX_JSON_DEPTH), "}".repeat(MAX_JSON_DEPTH));
+        assert!(parse_json(&objects).is_none());
     }
 
     #[test]
@@ -837,6 +1126,19 @@ mod tests {
         assert_eq!(info.windows.unwrap().url, "https://x/setup.exe");
         assert_eq!(info.linux.unwrap().url, "https://x/clackwave.deb");
         assert!(manifest_from_json(r#"{"version":"nope"}"#).is_none());
+    }
+
+    #[test]
+    fn manifest_page_must_be_a_trusted_https_url() {
+        let evil = r#"{"version":"1.3.0","page":"https://evil.example/update"}"#;
+        assert_eq!(manifest_from_json(evil).unwrap().page, RELEASES_PAGE);
+        let insecure = r#"{"version":"1.3.0","page":"http://github.com/sergio-bc/Clackwave"}"#;
+        assert_eq!(manifest_from_json(insecure).unwrap().page, RELEASES_PAGE);
+        let trusted = r#"{"version":"1.3.0","page":"https://github.com/sergio-bc/Clackwave/releases/tag/v1.3.0"}"#;
+        assert_eq!(
+            manifest_from_json(trusted).unwrap().page,
+            "https://github.com/sergio-bc/Clackwave/releases/tag/v1.3.0"
+        );
     }
 
     #[test]

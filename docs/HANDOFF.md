@@ -3,11 +3,11 @@
 | Item | Detail |
 |---|---|
 | **Project** | Clackwave - mechanical keyboard sounds for Windows and Linux |
-| **Version** | **1.2.1** (`Cargo.toml`, `src\win.rs`, `src\linux\platform.rs`, `assets\win\app.rc` and `scripts\installer\Clackwave.iss` all say 1.2.1) |
-| **Repository** | <https://github.com/sergio-bc/Clackwave> - branch `main`, tagged **v1.2.1**; release page <https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1> |
-| **Workspace on this PC** | `C:\Users\timie\Documents\AI\Clackwave` (second computer, **only a C: drive**) |
+| **Version** | **1.2.1** (`Cargo.toml`, `src\win.rs`, `src\linux\platform.rs`, `assets\win\app.rc`, `assets\win\app.manifest`, `scripts\installer\Clackwave.iss`, `scripts\linux\install.sh` and `uninstall.sh` all say 1.2.1; the release workflow enforces it) |
+| **Repository** | <https://github.com/sergio-bc/Clackwave> - current work on branch `feature/linux-installer-updater` (**not yet merged** into `main`), tagged **v1.2.1**; release page <https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1> |
+| **Workspace on this PC** | `C:\Users\timie\Projects\Clackwave` (second computer, **only a C: drive**); the older copy at `C:\Users\timie\Documents\AI\Clackwave` is stale - do not work there |
 | **Workspace on the original PC** | `D:\AI\Custom Mechakeys` (machine-specific; see §8) |
-| **Status** | 1.2.1 builds and unit tests pass on Windows. GUI smoke, installer and portable tests are **not yet run for 1.2.1**. The Linux port exists but has **never been run on Linux**. |
+| **Status** | 1.2.1 builds and unit tests pass on Windows. The Windows in-app updater, the release workflow and the Linux installer packaging live on `feature/linux-installer-updater`; Linux `.deb`/`.tar.gz` packages were built and statically checked. The **live update flow, the GitHub Actions workflow and the Linux binary on real Linux are unverified** (see §11). |
 
 This document is written so that a fresh AI session with no prior conversation can continue the project. Read `MEMORY.md` first (it is the short, current working memory) and use this file for the detailed state, environment and history. Update both at the end of every work round.
 
@@ -25,7 +25,7 @@ The user asked for a **native desktop app** that plays mechanical-keyboard switc
 6. Spanish keyboard support and a large library of packs (follow-up requests).
 7. A redesigned, polished GUI and an optional administrator mode (1.2.x requests).
 
-Clackwave is now a single native Rust program - no Electron, no WebView2, no background service, no network code, no account, no telemetry:
+Clackwave is now a single native Rust program - no Electron, no WebView2, no background service, no account, no telemetry; the only network access is the optional update check:
 
 - **Windows backend:** Win32 window + GDI+ custom-drawn UI, WASAPI shared-mode audio, Raw Input keyboard listener, tray icon.
 - **Linux port:** pure-Rust X11 UI (`x11rb`, software framebuffer + `fontdue` text), evdev keyboard reader with XInput2 fallback, PulseAudio/ALSA through `dlopen` - no GTK/Qt.
@@ -41,6 +41,7 @@ It lives in the notification area on Windows, plays a press and a release sound 
 - **Start with Windows** via a highest-privilege logon task when elevated, HKCU Run otherwise (§3.4).
 - **12 new "Laptop ..." packs** (33 total) made from a CC0 MacBook Pro recording (§3.1).
 - **Headless rendering** (`--shot`) for screenshots and UI inspection without a window (§3.5).
+- **The Windows in-app updater** (branch `feature/linux-installer-updater`, not yet merged) - startup check, Settings > Updates card and a SHA-256-verified silent update (§3.11).
 
 ### 2.1 Verified in this session (2026-12-21, second PC, only C:)
 
@@ -56,9 +57,16 @@ It lives in the notification area on Windows, plays a press and a release sound 
 
 - `tests\ui_smoke.ps1` (GUI smoke suite) - **not yet run for 1.2.1**; it needs no other Clackwave instance running (single-instance mutex).
 - `tests\verify_installer.ps1` and `tests\verify_portable.ps1` - not run in this session (no portable ZIP exists yet, and installer tests should only run on a machine where installs are acceptable).
-- Full `scripts\verify.ps1` suite, portable ZIP, project ZIP, Linux packages - not produced for 1.2.1 in this workspace.
+- Full `scripts\verify.ps1` suite, portable ZIP and project ZIP - not produced for 1.2.1 in this workspace (the Linux packages now exist - see §2.3).
 - Linux runtime - never tested on a real Linux machine.
 - A human listening test of the audio.
+
+### 2.3 Updater and Linux packaging (2026-12-23, branch `feature/linux-installer-updater`)
+
+- **Windows in-app updater** (new in 1.2.1, not yet merged): startup check with a 24 h throttle, the Settings > Updates card and a SHA-256-verified silent install - see §3.11.
+- **Release tooling:** `scripts\make-update-manifest.ps1` generates `updates.json`; `.github\workflows\release.yml` builds the Windows and Linux artifacts, enforces one version across the project and publishes the release with `updates.json` and `.sha256` sidecars - see §3.10 and §13.
+- **Linux packages built on this C:-only PC** with `scripts\build-linux.ps1` (Zig cross linker, glibc 2.28): `dist\Clackwave-1.2.1-linux-x64.deb` and `dist\Clackwave-1.2.1-linux-x64.tar.gz`. The package checks passed **52/52** and the highest required GLIBC symbol version is **2.28**. Sizes and SHA-256: see `dist\SHA256SUMS.txt` (the packages are rebuilt often). The Linux binary was still never executed on real Linux.
+- `scripts\linux\install.sh` / `uninstall.sh` now say **1.2.1**.
 
 ## 3. Implemented features (v1.2.1)
 
@@ -83,7 +91,7 @@ One custom-drawn Win32 window (GDI+ into a 32-bpp DIB back buffer, dark theme, D
 
 - **Sidebar:** brand (logo, "Clackwave", "Mechanical keyboard sounds") and three navigation entries: **Home**, **Settings**, **About**.
 - **Home:** title/subtitle, "Now playing" hero (pack artwork, name, kind/material pills, description, unique-key stats, live signal bars, **Hear preview**), the **live on-screen keyboard** (clickable keycaps, live press highlight, English US and Spanish ISO legends), and the **All sound packs** grid (3 columns, scrollable, "Loaded" badge).
-- **Settings:** Master volume slider, **Keyboard language** (Auto / English / Español), **Start with Windows** toggle, the ENGINE status card (Listening/Muted, buffer and period, key map, output format, input mode) and the **Administrator mode** card with a **Restart as administrator** button.
+- **Settings:** Master volume slider, **Keyboard language** (Auto / English / Español), **Start with Windows** toggle, the ENGINE status card (Listening/Muted, buffer and period, key map, output format, input mode), the **Administrator mode** card with a **Restart as administrator** button and the **Updates** card (§3.11).
 - **About:** app card (logo, name, version, key-press counter), the "Stays on this PC" privacy card, and **Quit Clackwave**. There is intentionally **no credits UI**.
 - Tray-first on Windows: closing hides to the tray and keeps playing (one-time hint); quit from the tray menu or the About page.
 - The old 1.1.0 layout (sidebar volume/language controls, modal credits) has been replaced. `docs\screenshot.png` now shows the 1.2.1 UI (regenerated from a headless render).
@@ -132,9 +140,9 @@ clackwave.exe --selftest [--report <file.json>] [--allow-injected]
 
 ### 3.8 Settings, data folder and CLI
 
-- `settings.ini` (plain text, atomic tmp+replace writes): `version=1`, `pack`, `volume`, `muted`, `start_with_windows`, `close_hint_shown`, `language=auto|english|spanish`, `key_presses`.
+- `settings.ini` (plain text, atomic tmp+replace writes): `version=1`, `pack`, `volume`, `muted`, `start_with_windows`, `close_hint_shown`, `language=auto|english|spanish`, `key_presses`, plus the updater keys `last_update_check` (unix time of the last successful check), `dismissed_version` (version skipped in the update modal) and `auto_update_check` (on by default).
 - Data folder priority: `--data-dir` > `<exe folder>\data` when `portable.flag` sits next to the exe > `%APPDATA%\Clackwave` (Linux: `$XDG_CONFIG_HOME/Clackwave` or `~/.config/Clackwave`).
-- CLI: `--version`, `--help`, `--background`, `--data-dir <dir>`, `--trace-file <file>`, `--selftest [--report <file>]`, `--allow-injected`, `--shot <file> [--shot-page <name>]`, and the internal `--elevated-relaunch`.
+- CLI: `--version`, `--help`, `--background`, `--data-dir <dir>`, `--trace-file <file>`, `--selftest [--report <file>]`, `--allow-injected`, `--shot <file> [--shot-page <name>]`, `--check-update [--report <file>]`, `--update-url <url>`, `--no-update-check`, and the internal `--elevated-relaunch`.
 
 ### 3.9 Linux port (present, never run on Linux)
 
@@ -144,15 +152,28 @@ clackwave.exe --selftest [--report <file.json>] [--allow-injected]
 
 - `dist\Clackwave.exe` - standalone app.
 - `dist\Clackwave-1.2.1-Setup-x64.exe` - Inno Setup 7 installer (`scripts\installer\Clackwave.iss`): admin by default with `/CURRENTUSER` override, x64, Windows 10 1809+, default dir `D:\Program Files\Clackwave` (admin) or `D:\Clackwave` (non-admin) when D: exists, otherwise `{autopf}\Clackwave` or `%LOCALAPPDATA%\Programs\Clackwave`, politely closes a running Clackwave before replacing files, keeps user settings on uninstall, post-install launch uses `runasoriginaluser`.
-- `scripts\package.ps1` - portable ZIP, project ZIP and `SHA256SUMS.txt` (not yet run for 1.2.1 here).
-- `scripts\build-linux.ps1` - Linux ELF + `.deb` + `.tar.gz` (needs the Zig cross toolchain from the original PC layout).
+- `scripts\package.ps1` - portable ZIP, project ZIP and `SHA256SUMS.txt` (not yet run for 1.2.1 here; `dist\SHA256SUMS.txt` currently covers the exe and the Linux packages).
+- `scripts\build-linux.ps1` - Linux ELF + `.deb` + `.tar.gz` (Zig cross linker, glibc 2.28). It works on this PC without a D: drive: Zig 0.17.1 and Python 3.12 are installed with winget and found automatically (a `D:\Tools\zig` layout is still used when D: exists).
+- `scripts\make-update-manifest.ps1` - builds `updates.json` (version, notes, page, `windows`/`linux` URL + SHA-256 + size) from the dist artifacts.
+- `.github\workflows\release.yml` - on a `v*` tag: version guard across all version files, Windows build (Inno Setup) and Linux build (Zig glibc 2.28), then a GitHub release with the Setup, `.deb`, `.tar.gz`, `updates.json` and `.sha256` sidecars, followed by a re-download verification.
+
+### 3.11 In-app updater (Windows, new in 1.2.1)
+
+- **Startup check:** on Windows the app checks for updates shortly after startup, at most once every **24 h** (the time of the last successful check is persisted as `last_update_check`). `--no-update-check` disables the automatic check for the session; the Settings toggle disables it permanently.
+- **Manifest:** <https://github.com/sergio-bc/Clackwave/releases/latest/download/updates.json> - `{version, notes, page, windows:{url,sha256,size}, linux:{url,sha256,size}}`. GitHub API parsing exists only for tests/tools; the app itself uses this manifest.
+- **Settings > Updates card:** status line, **Check now**, **Update now** when an update can be installed, and the **Check for updates automatically** toggle (settings key `auto_update_check`, on by default, persisted).
+- **Update modal:** **Later**, **Skip this version** (stored in `dismissed_version`) or **Update now**.
+- **Install:** the downloaded installer is written to `%TEMP%`, its **SHA-256 is verified against the manifest** before it runs, and it is launched **directly (never through `cmd.exe`)** with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LAUNCH=1` plus `/CURRENTUSER` or `/ALLUSERS` (matching the existing install) and `/DIR=<current exe folder>`. The **installer** closes Clackwave (not the app itself) and its `[Run]` entry starts the new version again when `/LAUNCH=1` (`UpdateLaunchRequested` in `Clackwave.iss`).
+- **CLI:** `--check-update` (exit **0** = up to date, **2** = update available, **1** = check failed; `--report <file>` writes the result), `--update-url <url>` (use another manifest), `--no-update-check` (no automatic check this session).
+- **Pending update marker:** if the installer closed the app but the install failed, the next start warns about it.
+- **Linux has no automatic update check yet:** `--no-update-check` is accepted for compatibility and the Linux help text says so; Linux users update from the release `.deb`/`.tar.gz`.
 
 ## 4. Important decisions
 
 | Topic | Decision | Why |
 |---|---|---|
 | Name | **Clackwave** | "Clacksmith" already exists as a macOS app. |
-| Stack | Native Rust; Win32 + GDI+ + WASAPI on Windows; pure-Rust X11 + evdev + Pulse/ALSA on Linux | Minimal footprint, no Electron/WebView, fully offline. |
+| Stack | Native Rust; Win32 + GDI+ + WASAPI on Windows; pure-Rust X11 + evdev + Pulse/ALSA on Linux | Minimal footprint, no Electron/WebView; offline except the optional update check. |
 | Credits UI | **No credits UI in the About page** in the 1.2.x design; credits live in `CREDITS.md` and `licenses\` | The redesigned reference UI keeps the app chrome minimal. |
 | Pack storage | **Packs embedded in the exe** (33 `.clackpack`, 66.21 MiB / 69.4 MB) with `include_bytes!` | One portable executable, no runtime decoders, fast load. Only the loaded pack is read at runtime. |
 | 33 packs | 21 original Mechvibes packs + 12 laptop packs from the CC0 MacBook recording | User asked for many packs; only properly licensed sources were used. |
@@ -165,6 +186,9 @@ clackwave.exe --selftest [--report <file.json>] [--allow-injected]
 | Settings | Plain-text `settings.ini`, atomic writes, portable flag support | Transparent, portable and upgrade/uninstall safe. |
 | Installer | Inno Setup 7, D:-first default only when D: exists, `runasoriginaluser` launch | Matches the original PC's D:-drive rule while staying usable on a C:-only PC. |
 | Linux | Native port, cross-compiled on Windows | The user explicitly chose "native Linux port + installer"; no Linux runtime was available to test it. |
+| Updates | Windows in-app updater from `updates.json` on the latest GitHub release; Linux updates stay manual (`.deb`/`.tar.gz`) | Users get fixes without hunting for installers; the Linux port has no update UI yet. |
+| Update trust | SHA-256 from the same manifest as the download URL; no Authenticode or independent signature | No code-signing certificate is available; the manifest is served over HTTPS from GitHub. |
+| Silent update install | Setup runs with `/LAUNCH=1`; the installer closes Clackwave and the `[Run]` entry restarts it | Avoids a half-closed app and two instances fighting over the files. |
 
 ## 5. Fixed errors and hard-won gotchas (do not repeat)
 
@@ -182,7 +206,7 @@ clackwave.exe --selftest [--report <file.json>] [--allow-injected]
 12. **Inno Setup 7 notes:** the installer finds the running app by window class `ClackwaveMainWindow` and posts the tray-quit command, waiting up to 6 s; there is no `AppMutex` and `CloseApplications=no`. `/NOICONS` in a silent install does not suppress `[Icons]` entries.
 13. **Pack count assumptions:** tests must use `PACK_INFOS.len()` / `pack_count()`, never a hard-coded count (a 1.1.0 test assumed 6).
 14. **Community pack sourcing:** only CC BY 4.0 / MIT / CC0 catalog entries are reusable; Mechvibes downloads sit behind Cloudflare, so `fetch_packs.ps1` may need manual downloads. Save/print JSON and docs as UTF-8 (non-ASCII author names break the cp1252 console).
-15. **Version bumps touch many files:** `src\win.rs`, `src\linux\platform.rs`, `assets\win\app.rc`, `assets\win\app.manifest`, `Cargo.toml`/`Cargo.lock`, `scripts\installer\Clackwave.iss`, `scripts\build-installer.ps1`, Linux scripts, installer/portable tests, docs and `README.md`/`CREDITS.md`/`HANDOFF.md`. `scripts\verify.ps1` and `scripts\package.ps1` read the version from `src\win.rs`; the UI uses `APP_VERSION`. Rebuild `assets\win\app_res.o` afterwards.
+15. **Version bumps touch many files:** `src\win.rs`, `src\linux\platform.rs`, `assets\win\app.rc`, `assets\win\app.manifest`, `Cargo.toml`/`Cargo.lock`, `scripts\installer\Clackwave.iss`, `scripts\build-installer.ps1`, Linux scripts, installer/portable tests, docs and `README.md`/`CREDITS.md`/`docs\HANDOFF.md`. `scripts\verify.ps1` and `scripts\package.ps1` read the version from `src\win.rs`; the UI uses `APP_VERSION`. Rebuild `assets\win\app_res.o` afterwards.
 16. **Research is never deleted.** Keep `research\` and `logs\pack-build-report.json` in the project.
 
 ## 6. Verification evidence
@@ -206,10 +230,17 @@ Everything else below about tests/audio is **historical** and must be re-run for
 
 See §11. In short: the 1.2.1 GUI smoke suite, 1.2.1 installer/portable artifacts, everything Linux at runtime, a human listening test, and latency re-measurement on 1.2.1.
 
+### 6.4 Evidence added on 2026-12-23 (updater and Linux packages)
+
+- Linux bundle/package verification: **52/52 checks passed**; the highest required GLIBC symbol version is **2.28**.
+- `dist\Clackwave-1.2.1-linux-x64.deb` and `dist\Clackwave-1.2.1-linux-x64.tar.gz` were produced by `scripts\build-linux.ps1` on this C:-only PC (sizes and SHA-256: see `dist\SHA256SUMS.txt`).
+- **Not verified:** the live update flow (it needs a public release with `updates.json`), the GitHub Actions release workflow, and running the Linux binary on real Linux.
+
 ## 7. Environment setup - this second computer (no D: drive)
 
 This PC has **only C:**. Nothing needs a D: drive; `scripts\rust-env.ps1` now guards every `D:\Tools` probe with `[System.IO.Directory]::Exists('D:\')`, so the D:-specific overrides are skipped automatically.
 
+- **Workspace:** `C:\Users\timie\Projects\Clackwave`. The old copy at `C:\Users\timie\Documents\AI\Clackwave` is stale - do not work there.
 - **Rust:** installed with rustup under `C:\Users\timie\.cargo` (and `C:\Users\timie\.rustup`). Default toolchain `stable-x86_64-pc-windows-gnu`; **rustc 1.100.1** (verified). `cargo`/`rustc` live in `C:\Users\timie\.cargo\bin`.
 - **MinGW-w64:** WinLibs POSIX UCRT installed with winget at
   `C:\Users\timie\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin`
@@ -218,7 +249,8 @@ This PC has **only C:**. Nothing needs a D: drive; `scripts\rust-env.ps1` now gu
   $env:PATH = 'C:\Users\timie\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;' + $env:PATH
   ```
 - **Inno Setup 7:** installed per-user at `C:\Users\timie\AppData\Local\Programs\Inno Setup 7\ISCC.exe`; pass `-Iscc` to `scripts\build-installer.ps1`.
-- **Python 3** is only needed for optional asset/Linux packaging scripts (`scripts\make_icon.py`, `scripts\linux\*.py`). It is **not installed on this PC** (only the Microsoft Store alias stub `C:\Users\timie\AppData\Local\Microsoft\WindowsApps\python.exe` is on PATH); install Python 3 first if you need those scripts.
+- **Zig:** **0.17.1** installed with winget (`winget install zig.zig`) for the Linux cross build; `scripts\build-linux.ps1` finds `zig.exe` under `%LOCALAPPDATA%\Microsoft\WinGet\Packages` (or set `CLACKWAVE_ZIG_EXE`).
+- **Python 3:** **Python 3.12** installed with winget for the Linux packaging scripts (`scripts\linux\*.py`, `scripts\make_icon.py`). `scripts\build-linux.ps1` finds it under `%LOCALAPPDATA%\Programs\Python`.
 - Cargo target directory is `build\cargo-target` (`.cargo\config.toml`). Temporary files can stay in the normal user temp folder; do not point TEMP at `D:\Temp` here.
 
 ## 8. Original development PC layout (machine-specific - the other computer)
@@ -236,7 +268,7 @@ Documented for completeness; **do not try to recreate it on the C:-only PC**:
 
 ## 9. Build, test and debug commands
 
-From the project root (`C:\Users\timie\Documents\AI\Clackwave`):
+From the project root (`C:\Users\timie\Projects\Clackwave`):
 
 ```powershell
 # Unit tests / plain build
@@ -256,7 +288,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1
 # Full automated verification against the existing dist\ artifacts
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify.ps1
 
-# Linux cross-build (needs the Zig toolchain from the original PC layout)
+# Linux cross-build (Zig cross linker; works with or without a D: drive)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-linux.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\verify_linux_bundle.ps1
 ```
@@ -266,6 +298,7 @@ Manual app-level checks:
 ```powershell
 .\dist\Clackwave.exe --version
 .\dist\Clackwave.exe --selftest --allow-injected --report logs\selftest.json
+.\dist\Clackwave.exe --check-update --report logs\update-check.json   # exit 0 up to date, 2 update available, 1 failed
 
 # Headless screenshots - Start-Process -Wait, ONE shot per process
 Start-Process -FilePath .\dist\Clackwave.exe -ArgumentList '--shot', 'temp\shot-home.png' -Wait
@@ -325,8 +358,15 @@ python -B scripts\make_icon.py                                                 #
 - **High-DPI/multi-monitor** is DPI-scaled and handles `WM_DPICHANGED`, but was only tested at 100 % on a single 1920x1080 display.
 - **Installer wizard / desktop-icon task** were automated silently; the interactive wizard was not clicked through. The admin per-machine install default was not exercised in this session.
 - **Toolchain coverage:** only `x86_64-pc-windows-gnu` was built/tested; `-msvc` is plausible but unverified.
-- **No auto-update.** Updates are manual via a newer installer or portable ZIP.
-- **1.2.1 distribution is incomplete in this workspace:** `dist\` contains only the exe and the installer. The portable ZIP, project ZIP, Linux packages and `SHA256SUMS.txt` have not been produced for 1.2.1 here, so there is no 1.2.1 USB-transfer package yet.
+- **In-app updater (Windows only, new in 1.2.1):**
+  - **Release blocker - the repository/release must be publicly readable.** On 2026-12-23 an anonymous request to the release download returned **404**, so the updater cannot download anything until the GitHub repository is public (or the releases are publicly readable). The owner must resolve this.
+  - **`updates.json` must be attached to the v1.2.1 release** (generate it with `scripts\make-update-manifest.ps1`); without it every update check fails.
+  - **The live update flow is unverified** (check -> download -> SHA-256 -> installer -> relaunch); it was not exercised against a published release.
+  - **Linux has no automatic update check**; Linux users update from the release `.deb`/`.tar.gz`.
+  - **Trust model:** the SHA-256 comes from the same manifest as the URL (HTTPS from GitHub); there is no Authenticode or independent signature, so a compromised release or manifest would not be detected.
+  - **Residual TOCTOU:** the installer in `%TEMP%` is hashed first and launched by path afterwards; a local attacker could swap the file in between.
+  - **The GitHub Actions release workflow is unverified** - it has never run.
+- **1.2.1 distribution in this workspace:** `dist\` has the exe, the two Linux packages and `SHA256SUMS.txt`; the Setup exe, portable ZIP and project ZIP are not present right now, so there is no 1.2.1 USB-transfer package yet.
 
 ### Linux port specifics (historical, still true)
 
@@ -334,15 +374,16 @@ python -B scripts\make_icon.py                                                 #
 
 ## 12. Workspace map
 
-- `src\` - Windows modules (`main.rs`, `ui.rs`, `audio.rs`, `input.rs`, `packs.rs`, `config.rs`, `keys.rs`, `layout.rs`, `gfx.rs`, `ring.rs`, `tray.rs`, `trace.rs`, `win.rs`, `selftest.rs`, `generated_packs.rs`) and `src\linux\` (`audio.rs`, `input.rs`, `ui.rs`, `render.rs`, `selftest.rs`, `platform.rs`).
+- `src\` - Windows modules (`main.rs`, `ui.rs`, `audio.rs`, `input.rs`, `packs.rs`, `config.rs`, `keys.rs`, `layout.rs`, `gfx.rs`, `ring.rs`, `tray.rs`, `trace.rs`, `update.rs`, `win.rs`, `selftest.rs`, `generated_packs.rs`) and `src\linux\` (`audio.rs`, `input.rs`, `ui.rs`, `render.rs`, `selftest.rs`, `platform.rs`).
 - `tools\packgen\` - pack generator crate (its output is `src\generated_packs.rs`).
 - `config\keys.txt`, `config\packs.json` - single sources of truth (127 keys, 33 packs with provenance).
 - `assets\packs\*.clackpack` (33 files, 66.21 MiB), `assets\icons\`, `assets\win\` (rc, manifest, prebuilt `app_res.o`, `gdiplus.def`), `assets\licenses\`, `assets\fonts\` (DejaVu for the Linux renderer).
 - `vendor\libgdiplus.a` - static GDI+ import library.
 - `licenses\` - CC-BY-4.0, MIT, Apache-2.0, THIRD-PARTY-NOTICES, DejaVu fonts license.
 - `research\01..05-*.md` - preserved design research (never delete).
-- `docs\` - `README.txt` (Windows guide, 1.2.1), `README-linux.txt`, `INSTALL_NOTES.txt`, `screenshot.png` (1.2.1 UI).
-- `scripts\` - `rust-env.ps1`, `build-app.ps1`, `build-installer.ps1`, `build-resource.ps1`, `build-packs.ps1`, `fetch_packs.ps1`, `package.ps1`, `verify.ps1`, `build-linux.ps1`, `make_icon.py`, `installer\Clackwave.iss`, `linux\*`.
+- `docs\` - `README.txt` (Windows guide, 1.2.1), `README-linux.txt`, `INSTALL_NOTES.txt`, `HANDOFF.md` (this document), `screenshot.png` (1.2.1 UI).
+- `scripts\` - `rust-env.ps1`, `build-app.ps1`, `build-installer.ps1`, `build-resource.ps1`, `build-packs.ps1`, `fetch_packs.ps1`, `package.ps1`, `verify.ps1`, `build-linux.ps1`, `make-update-manifest.ps1`, `make_icon.py`, `installer\Clackwave.iss`, `linux\*`.
+- `.github\workflows\release.yml` - tag-driven release automation (see §3.10).
 - `tests\` - `ui_smoke.ps1`, `verify_installer.ps1`, `verify_portable.ps1`, `verify_linux_bundle.ps1`, `ui_probe.ps1`, `send_keys.ps1`, `capture_window.ps1`.
 - `logs\` - test/build reports (`cargo-test.log`, `cargo-build.log`, `installer-build.log`, `pack-build-report.json`, old 1.1.0 reports and independent reviews).
 - `temp\` - disposable (this PC currently only has the three `shot-*.png` renders; upstream pack sources are not cached here).
@@ -350,16 +391,19 @@ python -B scripts\make_icon.py                                                 #
 
 ## 13. Release and distribution record
 
-**v1.2.1** is published at <https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1> (installer asset `Clackwave-1.2.1-Setup-x64.exe`; per `MEMORY.md` it was re-uploaded with `--clobber` after fixes). The source is on branch `main`. The documentation repairs were committed as `f839438` and pushed to `origin/main`.
+**v1.2.1** is published at <https://github.com/sergio-bc/Clackwave/releases/tag/v1.2.1> (installer asset `Clackwave-1.2.1-Setup-x64.exe`; per `MEMORY.md` it was re-uploaded with `--clobber` after fixes). The current work is on branch `feature/linux-installer-updater` (not yet merged into `main`); the earlier documentation repairs were committed as `f839438` and pushed to `origin/main`.
 
-Local artifacts in this workspace (built 2026-12-21):
+**Release blockers for the updater:** the v1.2.1 release does not yet carry `updates.json` (the updater's manifest), and on 2026-12-23 an anonymous request to the release download returned **404** - the repository must be public (or the releases publicly readable) before the updater can download anything. See §11.
 
-| Artifact | Bytes | SHA-256 |
-|---|---:|---|
-| `dist\Clackwave.exe` | 70,086,656 | `445d5a7c3e8e2e14b453526c7c9ff5199539717043a5fbc4cf9300fa14538d9a` |
-| `dist\Clackwave-1.2.1-Setup-x64.exe` | 41,274,487 | `9698146ec977dcbe7464a3e3b4709c2c78bdf30b58c1492bae1763446ce57679` |
+Local artifacts in this workspace (2026-12-23):
 
-These hashes change after any rebuild - recompute with `Get-FileHash <file> -Algorithm SHA256` and write `dist\SHA256SUMS.txt` after the final packaging run. The portable ZIP, project ZIP and Linux packages for 1.2.1 do not exist yet in this workspace.
+| Artifact | Note |
+|---|---|
+| `dist\Clackwave.exe` | Windows app |
+| `dist\Clackwave-1.2.1-linux-x64.deb` | Linux package |
+| `dist\Clackwave-1.2.1-linux-x64.tar.gz` | Linux portable bundle |
+
+Sizes and SHA-256: see `dist\SHA256SUMS.txt` (regenerated after each build; the earlier exe/installer hashes from 2026-12-21 are superseded by the rebuild). The Setup exe, portable ZIP and project ZIP are not in `dist\` right now.
 
 Standing user rules for distribution: keep the app and installer at the same latest version; upload the latest installer to the user's Google Drive; never overwrite the last known working version without a recoverable copy; copy the project ZIP to the USB drive when available; do not ship research/temp/dev files in app packages.
 
@@ -367,16 +411,20 @@ Standing user rules for distribution: keep the app and installer at the same lat
 
 1. **Run the GUI smoke suite** with every Clackwave instance closed: `tests\ui_smoke.ps1 -Exe dist\Clackwave.exe`. Fix the script or the UI if the 1.2.x redesign broke selectors/coordinates, then re-run.
 2. **Run `tests\verify_installer.ps1`** on a machine where installing is acceptable, then produce a **portable ZIP** (`scripts\package.ps1`) and run `tests\verify_portable.ps1`. Finally run the full `scripts\verify.ps1`.
-3. **Release docs:** `docs\screenshot.png`, `README.md`, `docs\README.txt`, `CREDITS.md`, `docs\INSTALL_NOTES.txt` and `docs\README-linux.txt` were regenerated for 1.2.1 in this session - keep them in sync with future changes.
-4. **Produce the 1.2.1 project ZIP** (with research) and copy it to the USB drive when attached; upload the installer to Google Drive.
-5. **Optional but valuable:** run the Linux build on a real Linux machine (X11 and Wayland/XWayland, PulseAudio/PipeWire and ALSA, with/without the `input` group), fix runtime issues, then rebuild the Linux packages.
-6. **Optional polish:** human listening pass; code signing; accessibility tree/Tab navigation; pack import; per-app profiles; high-DPI/multi-monitor tests; tests for default-device switching and `TaskbarCreated`.
-7. **After any rebuild:** update every copy of the exe (dist taskbar pin, installed copy), restart the running instance, and update this document + `MEMORY.md`.
+3. **Updater release blocker:** make the GitHub repository/releases publicly readable and attach `updates.json` to the v1.2.1 release (`scripts\make-update-manifest.ps1`).
+4. **Verify the live update flow** against a published release: startup check, Check now, Update now, a wrong SHA-256 rejection, installer close + relaunch, and the pending-update warning.
+5. **Run `.github\workflows\release.yml`** on a test tag and confirm the published assets, `updates.json` and the verification step.
+6. **Merge `feature/linux-installer-updater`** into `main` once the updater work is reviewed.
+7. **Release docs:** `docs\screenshot.png`, `README.md`, `docs\README.txt`, `CREDITS.md`, `docs\INSTALL_NOTES.txt` and `docs\README-linux.txt` were regenerated for 1.2.1 in this session - keep them in sync with future changes.
+8. **Produce the 1.2.1 project ZIP** (with research) and copy it to the USB drive when attached; upload the installer to Google Drive.
+9. **Optional but valuable:** run the Linux build on a real Linux machine (X11 and Wayland/XWayland, PulseAudio/PipeWire and ALSA, with/without the `input` group), fix runtime issues, then rebuild the Linux packages.
+10. **Optional polish:** human listening pass; code signing; accessibility tree/Tab navigation; pack import; per-app profiles; high-DPI/multi-monitor tests; tests for default-device switching and `TaskbarCreated`.
+11. **After any rebuild:** update every copy of the exe (dist taskbar pin, installed copy), restart the running instance, and update this document + `MEMORY.md`.
 
 ## 15. Handoff notes for the next session
 
-- This PC is the **C:-only second computer**; the D: paths in scripts and old logs are for the original PC and are skipped automatically. Do not create or use a D: drive here.
-- The git clone is at the workspace root (`.git\` present). Branch `main`, tag `v1.2.1`. The docs commit `f839438` was pushed to `origin/main` in this session; check `git status` before new work.
+- This PC is the **C:-only second computer** and the project lives at `C:\Users\timie\Projects\Clackwave` (the copy at `C:\Users\timie\Documents\AI\Clackwave` is stale - do not work there). The D: paths in scripts and old logs are for the original PC and are skipped automatically. Do not create or use a D: drive here.
+- The git clone is at the workspace root (`.git\` present). Current branch `feature/linux-installer-updater` (not yet merged); tag `v1.2.1` exists. The docs commit `f839438` was pushed to `origin/main` earlier; check `git status` before new work.
 - No secrets belong in the workspace or in any ZIP. The GitHub CLI login from the original PC is machine-specific.
 - `README.md` / `docs\README.txt` were rewritten and committed in `f839438`; re-read files before editing since work continues.
 - Start by reading `MEMORY.md`, then this document, then `research\01..05` if you need the original design rationale.
