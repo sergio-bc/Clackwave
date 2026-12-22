@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Clackwave 1.1.0 Linux uninstaller for installations made with install.sh.
+# Clackwave Linux uninstaller for installations made with install.sh.
 # Settings in ~/.config/Clackwave are kept.
 set -euo pipefail
 
+# Must match the release tag; the version guard in .github/workflows/release.yml checks it.
+APP_VERSION="1.2.1"
 BIN_NAME="clackwave"
 PREFIX="${HOME}/.local"
 SYSTEM_INSTALL=0
 
 usage() {
   cat <<EOF
-Clackwave 1.1.0 for Linux - uninstaller
+Clackwave ${APP_VERSION} for Linux - uninstaller
 
 Usage: ./uninstall.sh [--prefix DIR | --system]
 

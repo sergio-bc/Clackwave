@@ -17,6 +17,10 @@ What you get
   (Freesound 565645).
 - A live on-screen keyboard: press keys or click keys to play them, and use
   "Hear preview" for the current pack.
+- Optional in-app updates on Windows: Clackwave checks GitHub for a newer
+  release at startup (at most once a day) and can install it from
+  Settings > Updates after verifying the download's SHA-256. The automatic
+  check can be turned off in Settings > Updates.
 
 
 Using Clackwave
@@ -28,7 +32,8 @@ Using Clackwave
 The sidebar has three pages:
 
 - Home     Live on-screen keyboard, sound pack grid and "Hear preview".
-- Settings Volume, pack selection, start with Windows, administrator mode.
+- Settings Volume, pack selection, start with Windows, administrator mode,
+           updates (check now, update now, automatic checks on/off).
 - About    The version and a key-press counter.
 
 

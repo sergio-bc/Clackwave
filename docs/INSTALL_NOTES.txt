@@ -2,8 +2,9 @@ Clackwave 1.2.1 - notes shown before installation
 ===================================================
 
 Clackwave plays mechanical-keyboard click sounds while you type in any
-application. It is a single native Windows program and works completely
-offline.
+application. It is a single native Windows program that needs no account. The
+only network use is the optional update check (at most once a day, on by
+default), which you can turn off in Settings > Updates.
 
 What the installer does
 -----------------------

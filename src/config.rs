@@ -30,6 +30,8 @@ pub struct Settings {
     pub last_update_check: u64,
     /// Version the user chose to skip (empty = none).
     pub dismissed_version: String,
+    /// Check for updates automatically at startup (at most once a day).
+    pub auto_update_check: bool,
 }
 
 impl Default for Settings {
@@ -44,6 +46,7 @@ impl Default for Settings {
             key_presses: 0,
             last_update_check: 0,
             dismissed_version: String::new(),
+            auto_update_check: true,
         }
     }
 }
@@ -124,6 +127,7 @@ pub fn parse_settings(text: &str) -> Settings {
                 }
             }
             "dismissed_version" => s.dismissed_version = value.to_string(),
+            "auto_update_check" => s.auto_update_check = parse_bool(value, s.auto_update_check),
             _ => {}
         }
     }
@@ -143,7 +147,7 @@ fn parse_bool(value: &str, fallback: bool) -> bool {
 
 pub fn format_settings(s: &Settings) -> String {
     format!(
-        "# Clackwave settings (plain text; safe to edit while the app is closed)\nversion=1\npack={}\nvolume={}\nmuted={}\nstart_with_windows={}\nclose_hint_shown={}\nlanguage={}\nkey_presses={}\nlast_update_check={}\ndismissed_version={}\n",
+        "# Clackwave settings (plain text; safe to edit while the app is closed)\nversion=1\npack={}\nvolume={}\nmuted={}\nstart_with_windows={}\nclose_hint_shown={}\nlanguage={}\nkey_presses={}\nlast_update_check={}\ndismissed_version={}\nauto_update_check={}\n",
         s.pack_id,
         s.volume.min(100),
         s.muted as u8,
@@ -152,7 +156,8 @@ pub fn format_settings(s: &Settings) -> String {
         s.language.as_setting(),
         s.key_presses,
         s.last_update_check,
-        s.dismissed_version
+        s.dismissed_version,
+        s.auto_update_check as u8
     )
 }
 
@@ -187,6 +192,7 @@ mod tests {
         assert_eq!(s.volume, 75);
         assert!(!s.muted);
         assert!(!s.start_with_windows);
+        assert!(s.auto_update_check);
         assert_eq!(s.key_presses, 0);
         assert_eq!(s.pack_index(), packs::default_pack_index());
     }
@@ -203,6 +209,7 @@ mod tests {
             key_presses: 1234,
             last_update_check: 1_700_000_000,
             dismissed_version: "1.2.0".into(),
+            auto_update_check: false,
         };
         assert!(format_settings(&s).contains("\nlanguage=spanish\n"));
         assert_eq!(parse_settings("version=1\nlanguage=en\n").language, Language::English);
@@ -211,6 +218,18 @@ mod tests {
         let text = format_settings(&s);
         assert_eq!(parse_settings(&text), s);
         assert_eq!(parse_settings(&format_settings(&Settings::default())), Settings::default());
+    }
+
+    #[test]
+    fn auto_update_check_defaults_on_and_parses_bools() {
+        assert!(Settings::default().auto_update_check);
+        assert!(parse_settings("").auto_update_check);
+        // Unknown values keep the previous (default) value.
+        assert!(parse_settings("auto_update_check=maybe\n").auto_update_check);
+        assert!(!parse_settings("auto_update_check=0\n").auto_update_check);
+        assert!(!parse_settings("auto_update_check=off\n").auto_update_check);
+        assert!(parse_settings("auto_update_check=yes\n").auto_update_check);
+        assert!(format_settings(&Settings::default()).contains("\nauto_update_check=1\n"));
     }
 
     #[test]
@@ -275,11 +294,11 @@ mod tests {
     fn save_load_round_trip_and_overwrite() {
         let base = std::env::temp_dir().join(format!("clackwave-settings-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
-        let s = Settings { pack_id: "topre".into(), volume: 88, muted: true, start_with_windows: false, close_hint_shown: true, language: Language::English, key_presses: 42, last_update_check: 0, dismissed_version: String::new() };
+        let s = Settings { pack_id: "topre".into(), volume: 88, muted: true, start_with_windows: false, close_hint_shown: true, language: Language::English, key_presses: 42, last_update_check: 0, dismissed_version: String::new(), auto_update_check: true };
         save_settings(&base, &s).unwrap();
         assert_eq!(load_settings(&base), s);
         // Second save replaces the existing file and leaves no temp file behind.
-        let s2 = Settings { pack_id: "black".into(), volume: 10, muted: false, start_with_windows: true, close_hint_shown: false, language: Language::Auto, key_presses: 7, last_update_check: 123, dismissed_version: "1.0.0".into() };
+        let s2 = Settings { pack_id: "black".into(), volume: 10, muted: false, start_with_windows: true, close_hint_shown: false, language: Language::Auto, key_presses: 7, last_update_check: 123, dismissed_version: "1.0.0".into(), auto_update_check: false };
         save_settings(&base, &s2).unwrap();
         assert_eq!(load_settings(&base), s2);
         assert!(!base.join("settings.ini.tmp").exists());

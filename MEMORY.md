@@ -57,8 +57,10 @@ instance so no stale version is left anywhere.
 
 ## Second PC (Dec 21 2026) - C: only, no D: drive
 
-- Workspace: `C:\Users\timie\Documents\AI\Clackwave` (git repo, branch main, in sync with
-  origin). There is no D: drive here, so the original `D:\Tools` layout cannot be used.
+- Workspace: `C:\Users\timie\Projects\Clackwave` (git repo; on branch
+  `feature/linux-installer-updater` on Dec 23). It moved from
+  `C:\Users\timie\Documents\AI\Clackwave`, which is now a stale copy - do not work there.
+  There is no D: drive here, so the original `D:\Tools` layout cannot be used.
   `scripts\rust-env.ps1` was fixed to skip the `D:\Tools` probes safely (`Join-Path` on a
   missing drive threw under `$ErrorActionPreference='Stop'`); it now also adds
   `%USERPROFILE%\.cargo\bin` to PATH when cargo is not already available.
@@ -83,3 +85,18 @@ instance so no stale version is left anywhere.
 - No Google Drive folder and no USB drive exist on this PC (only C:), so the installer
   upload and the USB transfer must be done from the other computer.
 - No `gh` CLI here, but `git` credentials work (Git Credential Manager, sergio-bc).
+
+## Dec 23 2026 - workspace move, 1.2.1 updater branch
+
+- The project now lives at `C:\Users\timie\Projects\Clackwave`; the old copy at
+  `C:\Users\timie\Documents\AI\Clackwave` is stale - do not work there.
+- Branch `feature/linux-installer-updater` (not merged): Windows in-app updater
+  (startup check with a 24 h throttle, Settings > Updates card, `auto_update_check`
+  setting, SHA-256-verified silent install with `/LAUNCH=1`), the `updates.json`
+  release manifest tooling, and Linux `.deb`/`.tar.gz` packaging on this C:-only PC.
+- `HANDOFF.md` moved to `docs\HANDOFF.md` (per AGENTS.md); `scripts\package.ps1`
+  was updated so the project ZIP still contains it.
+- Zig 0.17.1 and Python 3.12 are installed via winget for the Linux cross build.
+- Updater release blockers: the repo/release must be publicly readable (an
+  anonymous download returned 404 on Dec 23) and the v1.2.1 release still needs
+  `updates.json` attached.

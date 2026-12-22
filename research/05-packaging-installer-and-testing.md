@@ -110,6 +110,7 @@ nd Raw Input mapping (left/right modifiers, E0/E1, VK fallback), registry vs `co
 - No code signing certificate: SmartScreen may warn on new PCs. Click "More info → Run anyway".
 - Windows x64 only (built/tested on Windows; Windows 10 1809+ required for per-monitor V2 and IAudioClient3; falls back gracefully on older builds).
 - No auto-update mechanism (offline app; updates via new installer/portable zip).
+  - **Note (2026-12-23):** Superseded for Windows 1.2.1 - Clackwave now has an optional in-app updater (Settings > Updates card, startup check at most once a day, SHA-256-verified silent install from the `updates.json` manifest on the latest GitHub release; automatic checks can be turned off). The Linux build still has no automatic update check and updates from the release `.deb`/`.tar.gz`. See `docs\HANDOFF.md` §3.11.
 - Custom controls aren't exposed to screen readers / tab navigation in v1.0.0.
 - Audio goes to the current default output device only; device switching relies on reopening the default endpoint. Exclusive-mode/device picker not included.
 - Physical typing and the audio engine can only be fully verified by a human listening test; automated tests verify the data path, buffer setup, timings and rendered audio, not speaker acoustics. The docs include a short listening checklist.

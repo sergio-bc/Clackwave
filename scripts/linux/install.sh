@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Clackwave 1.1.0 Linux installer (portable bundle).
+# Clackwave Linux installer (portable bundle).
 # Copies the Clackwave binary, desktop entry, icon and documentation from the extracted
 # bundle into a prefix. Works per-user (default, no root needed) or system-wide (--system).
 set -euo pipefail
 
 APP_NAME="Clackwave"
-APP_VERSION="1.1.0"
+# Must match the release tag; the version guard in .github/workflows/release.yml checks it.
+APP_VERSION="1.2.1"
 BIN_NAME="clackwave"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

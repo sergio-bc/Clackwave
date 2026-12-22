@@ -1,8 +1,11 @@
 # Builds Clackwave.exe (release) and copies it to dist\Clackwave.exe.
-# Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-app.ps1 [-SkipTests] [-NoDist]
+# Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-app.ps1 [-SkipTests] [-NoDist] [-ForceResource]
+#   -ForceResource  always recompile assets\win\app_res.o from app.rc/app.manifest/app.ico
+#                   (used by CI so a committed resource object can never go stale)
 param(
     [switch]$SkipTests,
-    [switch]$NoDist
+    [switch]$NoDist,
+    [switch]$ForceResource
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -26,16 +29,22 @@ function Invoke-NativeLogged([string]$exe, [string[]]$arguments, [string]$logPat
     $script:LastNativeExit = $code
 }
 
-# Resource object (icon + manifest + version info): rebuild when missing or when sources are newer.
+# Resource object (icon + manifest + version info): rebuild when forced, missing or when sources are newer.
 $res = Join-Path $root 'assets\win\app_res.o'
 $resSrc = @('assets\win\app.rc', 'assets\win\app.manifest', 'assets\icons\app.ico')
-$needRes = -not (Test-Path $res)
+$needRes = $ForceResource -or (-not (Test-Path $res))
 if (-not $needRes) {
     $rt = (Get-Item $res).LastWriteTime
     foreach ($s in $resSrc) { if ((Test-Path $s) -and ((Get-Item $s).LastWriteTime -gt $rt)) { $needRes = $true } }
 }
 if ($needRes) {
-    try { & (Join-Path $PSScriptRoot 'build-resource.ps1') } catch { Write-Warning $_.Exception.Message }
+    try {
+        & (Join-Path $PSScriptRoot 'build-resource.ps1')
+    } catch {
+        # With -ForceResource a failed rebuild must fail the build instead of silently linking the old object.
+        if ($ForceResource) { throw "Resource rebuild failed: $($_.Exception.Message)" }
+        Write-Warning $_.Exception.Message
+    }
 }
 
 if (-not $SkipTests) {

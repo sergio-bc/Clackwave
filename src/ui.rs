@@ -8,7 +8,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::ptr;
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -24,7 +24,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect,
-    GetMessageW, IsIconic, IsWindowVisible, KillTimer, LoadCursorW, LoadIconW, PostQuitMessage, RegisterClassW,
+    GetMessageW, IsIconic, IsWindowVisible, KillTimer, LoadCursorW, LoadIconW, PostMessageW, PostQuitMessage, RegisterClassW,
     RegisterWindowMessageW, SetCursor, SetForegroundWindow, SetTimer, SetWindowPos, ShowWindow,
     SystemParametersInfoW, TranslateMessage, HTCLIENT, IDC_ARROW, IDC_HAND, MINMAXINFO, MSG,
     SPI_GETWORKAREA, SW_HIDE, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOZORDER, WNDCLASSW, WM_CLOSE,
@@ -41,9 +41,10 @@ use crate::layout::{self, KeyboardLayout, Language};
 use crate::packs::{self, PackInfo, PACK_INFOS};
 use crate::trace::Tracer;
 use crate::tray::{self, Tray};
+use crate::update::{self, UpdateInfo, UpdateState};
 use crate::win::{
     self, wide, APP_NAME, APP_VERSION, CMD_TRAY_OPEN, CMD_TRAY_QUIT, CMD_TRAY_TOGGLE_SOUND, WINDOW_CLASS,
-    WINDOW_TITLE, WM_APP_HOTKEY, WM_APP_KEY, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TRAY_CMD,
+    WINDOW_TITLE, WM_APP_HOTKEY, WM_APP_KEY, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TRAY_CMD, WM_APP_UPDATE,
 };
 
 // ---------------------------------------------------------------------------
@@ -203,6 +204,12 @@ enum Target {
     ModalClose,
     ModalSite,
     ModalDone,
+    UpdateCheck,
+    AutoUpdateCheck,
+    UpdateNow,
+    UpdateLater,
+    UpdateSkip,
+    UpdateClose,
 }
 
 impl Target {
@@ -247,12 +254,22 @@ struct Layout {
     engine_card: RectF,
     admin_card: RectF,
     admin_btn: RectF,
+    update_card: RectF,
+    update_check_btn: RectF,
+    update_now_btn: RectF,
+    update_auto_row: RectF,
+    update_auto_toggle: RectF,
     about_card: RectF,
     privacy_card: RectF,
     modal: RectF,
     modal_close: RectF,
     modal_site: RectF,
     modal_done: RectF,
+    update_modal: RectF,
+    update_modal_close: RectF,
+    update_modal_now: RectF,
+    update_modal_skip: RectF,
+    update_modal_later: RectF,
     targets: Vec<(RectF, Target)>,
 }
 
@@ -347,6 +364,11 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
     let engine_card = RectF::new(content_x, autostart_card.bottom() + 14.0, content_w, 170.0);
     let admin_card = RectF::new(content_x, engine_card.bottom() + 14.0, content_w, 64.0);
     let admin_btn = RectF::new(admin_card.right() - 24.0 - 210.0, admin_card.y + 16.0, 210.0, 32.0);
+    let update_card = RectF::new(content_x, admin_card.bottom() + 14.0, content_w, 158.0);
+    let update_check_btn = RectF::new(update_card.x + 24.0, update_card.y + 70.0, 104.0, 26.0);
+    let update_now_btn = RectF::new(update_check_btn.right() + 10.0, update_check_btn.y, 104.0, 26.0);
+    let update_auto_row = RectF::new(update_card.x + 24.0, update_card.y + 110.0, update_card.w - 48.0, 28.0);
+    let update_auto_toggle = RectF::new(update_card.right() - 24.0 - 38.0, update_auto_row.y + 4.0, 38.0, 20.0);
 
     // About.
     let about_card = RectF::new(content_x, body_top, content_w, 128.0);
@@ -355,7 +377,7 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
 
     let content_height = match page {
         Page::Home => cards_bottom + scroll_y + 40.0,
-        Page::Settings => admin_card.bottom() + scroll_y + 40.0,
+        Page::Settings => update_card.bottom() + scroll_y + 40.0,
         Page::About => quit_btn.bottom() + scroll_y + 40.0,
     };
     let max_scroll = (content_height - h).max(0.0);
@@ -366,6 +388,20 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
     let modal_close = RectF::new(modal.right() - 46.0, modal.y + 16.0, 30.0, 30.0);
     let modal_site = RectF::new(modal.right() - 24.0 - 194.0, modal.bottom() - 24.0 - 36.0, 194.0, 36.0);
     let modal_done = RectF::new(modal_site.x - 12.0 - 92.0, modal_site.y, 92.0, 36.0);
+
+    // Update dialog: shorter than the credits one, with three actions.
+    let update_modal_w = 560.0f32.min(w - 32.0);
+    let update_modal_h = 300.0f32.min(h - 32.0);
+    let update_modal = RectF::new(
+        ((w - update_modal_w) * 0.5).max(16.0),
+        ((h - update_modal_h) * 0.5).max(16.0),
+        update_modal_w,
+        update_modal_h,
+    );
+    let update_modal_close = RectF::new(update_modal.right() - 46.0, update_modal.y + 16.0, 30.0, 30.0);
+    let update_modal_later = RectF::new(update_modal.right() - 24.0 - 92.0, update_modal.bottom() - 24.0 - 36.0, 92.0, 36.0);
+    let update_modal_skip = RectF::new(update_modal_later.x - 12.0 - 136.0, update_modal_later.y, 136.0, 36.0);
+    let update_modal_now = RectF::new(update_modal_skip.x - 12.0 - 112.0, update_modal_skip.y, 112.0, 36.0);
 
     let main_view = RectF::new(SIDEBAR_W, 0.0, w - SIDEBAR_W, h);
     let mut targets = vec![
@@ -384,6 +420,9 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
             targets.push((language_btns[2], Target::Language(Language::Spanish)));
             targets.push((autostart_row, Target::Autostart));
             targets.push((admin_btn, Target::Elevate));
+            targets.push((update_check_btn, Target::UpdateCheck));
+            targets.push((update_auto_row, Target::AutoUpdateCheck));
+            targets.push((update_now_btn, Target::UpdateNow));
         }
         Page::About => {
             targets.push((quit_btn, Target::Quit));
@@ -393,8 +432,10 @@ fn compute_layout(w: f32, h: f32, scroll_y: f32, lang: KeyboardLayout, page: Pag
         w, h, main_view, content_x, content_w, header_title_y, nav_items, hero, preview_btn,
         kb_panel, keys, packs_title_y, cards, card_w, content_height, max_scroll, volume_card, volume_track,
         volume_slider, language_card, autostart_card, autostart_row, autostart_toggle, language_btns,
-        quit_btn, engine_card, admin_card, admin_btn, about_card, privacy_card, modal, modal_close, modal_site,
-        modal_done, targets,
+        quit_btn, engine_card, admin_card, admin_btn, update_card, update_check_btn, update_now_btn,
+        update_auto_row, update_auto_toggle,
+        about_card, privacy_card, modal, modal_close, modal_site, modal_done, update_modal,
+        update_modal_close, update_modal_now, update_modal_skip, update_modal_later, targets,
     }
 }
 
@@ -417,6 +458,7 @@ pub struct UiOptions {
     pub exe_path: String,
     pub shot: Option<PathBuf>,
     pub shot_page: Option<String>,
+    pub no_update_check: bool,
 }
 
 struct Ui {
@@ -437,6 +479,11 @@ struct Ui {
     cursor_arrow: *mut c_void,
     taskbar_created_msg: u32,
     startup_warnings: Vec<String>,
+    no_update_check: bool,
+    /// Shared with updater worker threads; they only touch this and PostMessageW.
+    update_state: Arc<Mutex<UpdateState>>,
+    /// Last update the user could install, kept so a failed install can be retried.
+    last_update: Option<UpdateInfo>,
 
     mouse_x: f32,
     mouse_y: f32,
@@ -448,6 +495,8 @@ struct Ui {
     scroll_y: f32,
     page: Page,
     credits_open: bool,
+    update_modal: bool,
+    update_balloon_shown: bool,
     window_visible: bool,
     physical_down: [u64; 8],
 
@@ -589,6 +638,9 @@ pub fn run(opts: UiOptions) -> i32 {
         cursor_arrow,
         taskbar_created_msg,
         startup_warnings,
+        no_update_check: opts.no_update_check,
+        update_state: Arc::new(Mutex::new(UpdateState::Idle)),
+        last_update: None,
         mouse_x: -1.0,
         mouse_y: -1.0,
         mouse_inside: false,
@@ -599,6 +651,8 @@ pub fn run(opts: UiOptions) -> i32 {
         scroll_y: 0.0,
         page: Page::Home,
         credits_open: false,
+        update_modal: false,
+        update_balloon_shown: false,
         window_visible: false,
         physical_down: [0u64; 8],
         pulse: 0.0,
@@ -617,6 +671,18 @@ pub fn run(opts: UiOptions) -> i32 {
             Some("settings") => ui.page = Page::Settings,
             Some("about") => ui.page = Page::About,
             Some("credits") => ui.credits_open = true,
+            Some("update") => {
+                // Preview of the update dialog with sample release data (never auto-checks).
+                ui.page = Page::Settings;
+                let info = UpdateInfo {
+                    version: "1.3.0".to_string(),
+                    notes: "Preview of the update dialog: faster audio start, a refreshed Spanish keycap set and tray menu fixes.".to_string(),
+                    page: update::RELEASES_PAGE.to_string(),
+                    ..UpdateInfo::default()
+                };
+                ui.set_update_state(UpdateState::Available(info));
+                ui.update_modal = true;
+            }
             _ => {}
         }
         ui.gfx.ensure_buffer(client_rc.right, client_rc.bottom);
@@ -631,6 +697,12 @@ pub fn run(opts: UiOptions) -> i32 {
         ui.audio.shutdown();
         drop(ui);
         return if ok { 0 } else { 1 };
+    }
+
+    // A marker left by an update that closed Clackwave but did not finish: tell the
+    // user once the window is back, and clean up leftover installer files either way.
+    if let Some(version) = take_pending_update() {
+        ui.startup_warnings.push(format!("Update {version} did not finish. Try again from Settings."));
     }
 
     let tip = ui.tray_tip();
@@ -650,6 +722,13 @@ pub fn run(opts: UiOptions) -> i32 {
         if let Err(e) = win::set_autostart(true, &ui.exe_path) {
             ui.startup_warnings.push(format!("Start with Windows could not be updated: {e}"));
         }
+    }
+
+    // Automatic update check: at most once every 24 hours, never in --shot mode
+    // (that path already returned above), never with --no-update-check and only
+    // when the user left automatic checks on in Settings.
+    if !ui.no_update_check && ui.settings.auto_update_check && auto_check_due(ui.settings.last_update_check) {
+        ui.start_update_check(false);
     }
 
     if window_open {
@@ -754,6 +833,10 @@ fn dispatch(ui: &mut Ui, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
     }
     if msg == WM_APP_TRAY_CMD {
         ui.handle_tray_cmd(wparam as u32);
+        return true;
+    }
+    if msg == WM_APP_UPDATE {
+        ui.on_update_message(wparam);
         return true;
     }
     if ui.taskbar_created_msg != 0 && msg == ui.taskbar_created_msg {
@@ -1068,6 +1151,28 @@ impl Ui {
         self.invalidate();
     }
 
+    fn toggle_auto_update_check(&mut self) {
+        if self.no_update_check {
+            self.show_toast(
+                "Automatic checks are off for this session (--no-update-check); Check now still works",
+                C_AMBER,
+            );
+            self.invalidate();
+            return;
+        }
+        let want = !self.settings.auto_update_check;
+        self.settings.auto_update_check = want;
+        self.persist();
+        self.show_toast(
+            if want { "Automatic update checks on" } else { "Automatic update checks off" },
+            if want { C_GREEN } else { C_AMBER },
+        );
+        if want && auto_check_due(self.settings.last_update_check) {
+            self.start_update_check(false);
+        }
+        self.invalidate();
+    }
+
     fn select_pack(&mut self, index: usize) {
         let Some(info) = PACK_INFOS.get(index).copied() else { return };
         if index == self.settings.pack_index() {
@@ -1197,8 +1302,155 @@ impl Ui {
         }
     }
 
+    // ----- updater ------------------------------------------------------------------------
+
+    fn update_snapshot(&self) -> UpdateState {
+        match self.update_state.lock() {
+            Ok(state) => state.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        }
+    }
+
+    fn set_update_state(&self, next: UpdateState) {
+        match self.update_state.lock() {
+            Ok(mut state) => *state = next,
+            Err(poisoned) => *poisoned.into_inner() = next,
+        }
+    }
+
+    /// True when "Update now" can start (or retry) an install: the release must ship
+    /// an installer for this platform together with a full SHA-256 checksum.
+    fn update_now_ready(&self) -> bool {
+        match self.update_snapshot() {
+            UpdateState::Available(info) => install_ready(&info),
+            UpdateState::Failed(_) => self.last_update.as_ref().is_some_and(install_ready),
+            _ => false,
+        }
+    }
+
+    /// Starts a background check. A manual check reports errors and re-offers a skipped
+    /// version; the startup check stays silent on failure and honors `dismissed_version`.
+    fn start_update_check(&mut self, manual: bool) {
+        {
+            let mut state = match self.update_state.lock() {
+                Ok(state) => state,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            if state.is_busy() {
+                return;
+            }
+            *state = UpdateState::Checking;
+        }
+        let state = Arc::clone(&self.update_state);
+        let dismissed = self.settings.dismissed_version.clone();
+        let hwnd = self.hwnd as isize;
+        std::thread::spawn(move || {
+            let next = match update::check_for_update(win::APP_VERSION, None) {
+                Ok((info, true)) if manual || info.version != dismissed => UpdateState::Available(info),
+                Ok(_) => UpdateState::UpToDate,
+                Err(e) if manual => UpdateState::Failed(e),
+                Err(_) => UpdateState::Idle,
+            };
+            set_shared_update_state(&state, next);
+            post_update_message(hwnd, UPDATE_POST_CHANGED);
+        });
+        self.invalidate();
+    }
+
+    /// Downloads the available update and hands it to the installer. Also
+    /// retries the last update after a failed install.
+    fn start_update_install(&mut self) {
+        let info = match self.update_snapshot() {
+            UpdateState::Available(info) => info,
+            UpdateState::Failed(_) => match self.last_update.clone() {
+                Some(info) => info,
+                None => return,
+            },
+            _ => return,
+        };
+        // A portable copy lives in a folder the installer does not own, so open the
+        // release page instead of replacing files (portable.flag marks that layout).
+        let exe_dir = std::path::Path::new(&self.exe_path)
+            .parent()
+            .map(|dir| dir.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
+        if exe_dir.join("portable.flag").is_file() {
+            if !win::open_url(self.hwnd, &info.page) {
+                self.show_toast("Could not open your web browser for the release page", C_AMBER);
+            }
+            return;
+        }
+        // The UI hides the button without an installer/checksum; keep the guard here
+        // too so a stale click cannot start a download that is bound to fail.
+        if !install_ready(&info) {
+            self.show_toast("This release has no installer or checksum for your platform", C_AMBER);
+            return;
+        }
+        self.set_update_state(UpdateState::Downloading(info.clone()));
+        self.update_modal = false;
+        self.hover = Target::None;
+        let state = Arc::clone(&self.update_state);
+        let hwnd = self.hwnd as isize;
+        let exe_dir = exe_dir.to_string_lossy().to_string();
+        std::thread::spawn(move || run_update_install(state, hwnd, info, exe_dir));
+        self.invalidate();
+    }
+
+    /// WM_APP_UPDATE: a worker changed the shared state. Persists the check time and
+    /// surfaces new results (modal when visible, one balloon when hidden).
+    fn on_update_message(&mut self, code: usize) {
+        let state = self.update_snapshot();
+        match &state {
+            UpdateState::Available(info) | UpdateState::Downloading(info) | UpdateState::Installing(info) => {
+                self.last_update = Some(info.clone());
+            }
+            UpdateState::UpToDate => self.last_update = None,
+            _ => {}
+        }
+        if state.check_succeeded() {
+            let now = update::now_unix();
+            if now != 0 && self.settings.last_update_check != now {
+                self.settings.last_update_check = now;
+                self.persist();
+            }
+        }
+        match &state {
+            UpdateState::Available(info) => {
+                if code == UPDATE_POST_NOT_STARTED {
+                    // The setup loader exited without installing (the UAC prompt was
+                    // declined): explain it and keep the update ready for another try.
+                    let message = "The installer did not start (the administrator prompt may have been declined).";
+                    if self.window_visible {
+                        self.show_toast(message, C_AMBER);
+                    } else {
+                        self.tray.balloon("Update not started", message);
+                    }
+                } else if self.window_visible {
+                    if !self.update_modal && !self.credits_open {
+                        self.update_modal = true;
+                        self.hover = Target::None;
+                    }
+                } else if !self.update_balloon_shown {
+                    self.update_balloon_shown = true;
+                    self.tray.balloon("Update available", &format!("Clackwave {} is ready to install", info.version));
+                }
+            }
+            UpdateState::Failed(message) => {
+                if self.window_visible {
+                    self.show_toast(message.clone(), C_AMBER);
+                }
+            }
+            _ => {}
+        }
+        self.invalidate();
+    }
+
     fn on_escape(&mut self) {
-        if self.credits_open {
+        if self.update_modal {
+            self.update_modal = false;
+            self.hover = Target::None;
+            self.invalidate();
+        } else if self.credits_open {
             self.credits_open = false;
             self.hover = Target::None;
             self.invalidate();
@@ -1232,6 +1484,23 @@ impl Ui {
 
     fn hit_test(&self, x: f32, y: f32) -> Target {
         let l = self.compute_layout();
+        if self.update_modal {
+            if l.update_modal_close.contains(x, y) {
+                return Target::UpdateClose;
+            }
+            if matches!(self.update_snapshot(), UpdateState::Available(_)) {
+                if self.update_now_ready() && l.update_modal_now.contains(x, y) {
+                    return Target::UpdateNow;
+                }
+                if l.update_modal_skip.contains(x, y) {
+                    return Target::UpdateSkip;
+                }
+            }
+            if l.update_modal_later.contains(x, y) {
+                return Target::UpdateLater;
+            }
+            return Target::None;
+        }
         if self.credits_open {
             if l.modal_close.contains(x, y) {
                 return Target::ModalClose;
@@ -1244,7 +1513,12 @@ impl Ui {
             }
             return Target::None;
         }
+        let update_now_ready = self.update_now_ready();
         for (r, t) in &l.targets {
+            // "Update now" only exists on screen while an update can be installed.
+            if *t == Target::UpdateNow && !update_now_ready {
+                continue;
+            }
             if r.contains(x, y) {
                 return *t;
             }
@@ -1403,6 +1677,21 @@ impl Ui {
                     self.show_toast("Could not open your web browser for mechvibes.com", C_AMBER);
                 }
             }
+            Target::UpdateCheck => self.start_update_check(true),
+            Target::AutoUpdateCheck => self.toggle_auto_update_check(),
+            Target::UpdateNow => self.start_update_install(),
+            Target::UpdateLater | Target::UpdateClose => {
+                self.update_modal = false;
+                self.hover = Target::None;
+            }
+            Target::UpdateSkip => {
+                if let UpdateState::Available(info) = self.update_snapshot() {
+                    self.settings.dismissed_version = info.version;
+                    self.persist();
+                }
+                self.update_modal = false;
+                self.hover = Target::None;
+            }
             Target::None => {}
         }
         self.invalidate();
@@ -1436,7 +1725,7 @@ impl Ui {
 
     fn on_mouse_wheel(&mut self, wparam: WPARAM) {
         let delta = ((wparam >> 16) & 0xFFFF) as u16 as i16 as f32;
-        if delta == 0.0 || self.credits_open {
+        if delta == 0.0 || self.credits_open || self.update_modal {
             return;
         }
         let steps = delta / 120.0;
@@ -1495,12 +1784,12 @@ impl Ui {
         self.paint_sidebar(g, &l);
         self.paint_scrollbar(g, &l);
 
-        if !self.credits_open {
-            if let Some((text, tint)) = self.toast.as_ref().map(|t| (t.text.clone(), t.tint)) {
-                self.paint_toast(g, &l, &text, tint);
-            }
-        } else {
+        if self.update_modal {
+            self.paint_update_modal(g, &l, accent);
+        } else if self.credits_open {
             self.paint_modal(g, &l, accent);
+        } else if let Some((text, tint)) = self.toast.as_ref().map(|t| (t.text.clone(), t.tint)) {
+            self.paint_toast(g, &l, &text, tint);
         }
     }
 
@@ -1513,7 +1802,7 @@ impl Ui {
         let (title, subtitle) = match self.page {
             Page::Home => ("Choose your sound", "Real switch recordings. A distinct sound for every key."),
             Page::Settings => ("Settings", "Tune the sound, the keyboard and how Clackwave starts."),
-            Page::About => ("About", "A tiny offline app with no strings attached."),
+            Page::About => ("About", "A tiny local app with an optional update check."),
         };
         self.gfx.text(g, title, RectF::new(x, y - 4.0, title_w, 40.0), 32.0, true, C_TEXT, Align::Near, true);
         self.gfx.text_ellipsis(
@@ -1848,6 +2137,122 @@ impl Ui {
         self.gfx.stroke_round(g, RectF::new(ar.x + 0.5, ar.y + 0.5, ar.w - 1.0, ar.h - 1.0), 8.5, aborder, 1.0);
         let label = if elevated { "Already administrator" } else { "Restart as administrator" };
         self.gfx.text(g, label, ar, 10.4, true, afg, Align::Center, true);
+
+        // Updates.
+        let uc = l.update_card;
+        self.paint_card(g, uc, 14.0);
+        self.gfx.text(g, "Updates", RectF::new(uc.x + 24.0, uc.y + 16.0, 260.0, 22.0), 14.0, true, C_TEXT, Align::Near, true);
+        let version = format!("Clackwave v{APP_VERSION}");
+        self.gfx.text(g, &version, RectF::new(uc.x + 24.0, uc.y + 36.0, 320.0, 16.0), 10.0, false, C_DIM, Align::Near, true);
+        let state = self.update_snapshot();
+        let (status, status_color) = match &state {
+            UpdateState::Idle => (
+                if self.no_update_check {
+                    "Automatic checks are off (--no-update-check); Check now still works."
+                } else if self.settings.auto_update_check {
+                    "Automatic checks are on."
+                } else {
+                    "Automatic checks are off."
+                }
+                .to_string(),
+                C_MUTED,
+            ),
+            UpdateState::Checking => ("Checking for updates...".to_string(), C_MUTED),
+            UpdateState::UpToDate => {
+                let skipped = &self.settings.dismissed_version;
+                if !skipped.is_empty() && update::is_newer(skipped, APP_VERSION) {
+                    (format!("Version {skipped} skipped. Check now to review it."), C_MUTED)
+                } else {
+                    ("You're up to date.".to_string(), C_GREEN)
+                }
+            }
+            UpdateState::Available(info) => (format!("Version {} is available.", info.version), C_GREEN),
+            UpdateState::Downloading(_) => ("Downloading...".to_string(), C_TEXT_SOFT),
+            UpdateState::Installing(_) => ("Starting the installer...".to_string(), C_TEXT_SOFT),
+            UpdateState::Failed(message) => (message.clone(), C_AMBER),
+        };
+        self.gfx.text_ellipsis(
+            g,
+            &status,
+            RectF::new(uc.x + 24.0, uc.y + 52.0, uc.w - 48.0, 15.0),
+            9.8,
+            false,
+            status_color,
+            Align::Near,
+            true,
+        );
+
+        let cb = l.update_check_btn;
+        let busy = state.is_busy();
+        let check_hot = self.hover == Target::UpdateCheck && !busy;
+        let (cbg, cborder, cfg) = if busy {
+            (0x141519, C_BORDER, C_DIM)
+        } else if check_hot {
+            (0x24262B, C_BORDER_HI, C_TEXT)
+        } else {
+            (0x1B1C21, C_BORDER, C_TEXT_SOFT)
+        };
+        self.gfx.fill_round(g, cb, 8.0, cbg);
+        self.gfx.stroke_round(g, RectF::new(cb.x + 0.5, cb.y + 0.5, cb.w - 1.0, cb.h - 1.0), 7.5, cborder, 1.0);
+        self.gfx.text(g, "Check now", cb, 9.6, true, cfg, Align::Center, true);
+
+        if self.update_now_ready() {
+            let ub = l.update_now_btn;
+            let now_hot = self.hover == Target::UpdateNow;
+            let top = shade(C_ACCENT, if now_hot { 0.14 } else { 0.05 });
+            let bottom = shade(C_ACCENT, if now_hot { 0.02 } else { -0.08 });
+            self.gfx.fill_round_gradient(g, ub, 8.0, top, bottom);
+            self.gfx.stroke_round(
+                g,
+                RectF::new(ub.x + 0.5, ub.y + 0.5, ub.w - 1.0, ub.h - 1.0),
+                7.5,
+                a(mix_rgb(C_ACCENT, 0xFFFFFF, 0.35), if now_hot { 160 } else { 80 }),
+                1.0,
+            );
+            self.gfx.text(g, "Update now", ub, 9.6, true, text_on(C_ACCENT), Align::Center, true);
+        }
+
+        // Automatic checks: persisted in settings.ini; disabled for this session by --no-update-check.
+        self.gfx.fill_rect(g, RectF::new(uc.x + 24.0, uc.y + 104.0, uc.w - 48.0, 1.0), 0x1F2024);
+        let row = l.update_auto_row;
+        let on = self.settings.auto_update_check;
+        let disabled = self.no_update_check;
+        let hov = self.hover == Target::AutoUpdateCheck && !disabled;
+        self.gfx.text(
+            g,
+            "Check for updates automatically",
+            RectF::new(row.x, row.y, 300.0, 18.0),
+            12.0,
+            false,
+            if hov { C_TEXT } else { C_TEXT_SOFT },
+            Align::Near,
+            true,
+        );
+        self.gfx.text_ellipsis(
+            g,
+            "At most once a day; nothing else goes online.",
+            RectF::new(row.x, row.y + 17.0, (row.w - 56.0).max(80.0), 14.0),
+            9.6,
+            false,
+            C_DIM,
+            Align::Near,
+            true,
+        );
+        let tp = l.update_auto_toggle;
+        let track = if disabled {
+            if on { 0x3A3D44 } else { 0x1B1C20 }
+        } else if on {
+            C_ACCENT
+        } else if hov {
+            0x2A2C31
+        } else {
+            0x232529
+        };
+        self.gfx.fill_round(g, tp, 10.0, track);
+        let tp_border = if on && !disabled { a(0xFFFFFF, 90) } else if hov { C_BORDER_HI } else { a(C_BORDER_HI, 180) };
+        self.gfx.stroke_round(g, RectF::new(tp.x + 0.5, tp.y + 0.5, tp.w - 1.0, tp.h - 1.0), 9.5, tp_border, 1.0);
+        let kx = if on { tp.right() - 10.0 } else { tp.x + 10.0 };
+        self.gfx.fill_circle(g, kx, tp.cy(), 6.0, if on { 0x0E0F12 } else { 0x8A8F99 });
     }
 
     fn paint_engine_card(&mut self, g: GpGraphics, ec: RectF) {
@@ -1944,7 +2349,7 @@ impl Ui {
         self.gfx.text(g, "Stays on this PC", RectF::new(pc.x + 46.0, pc.y + 16.0, pc.w - 62.0, 22.0), 13.0, true, C_TEXT, Align::Near, true);
         let lines = self.gfx.wrap_lines(
             g,
-            "No account, no network, no keystroke log. Keys choose a sound and light the keyboard — then they are gone.",
+            "No account and no keystroke log. Keys choose a sound and light the keyboard, then they are gone. The optional update check is the only network use.",
             10.2,
             false,
             pc.w - 62.0,
@@ -2095,7 +2500,7 @@ impl Ui {
             (
                 "YOUR PRIVACY",
                 C_GREEN,
-                "Clackwave reads physical key presses only to choose a sound and light up the live keyboard. Keys are never stored, sent, or turned into text (an opt-in --trace-file diagnostic logs only key IDs). There is no network code, no account, and no telemetry. Injected keystrokes are ignored by default.",
+                "Clackwave reads physical key presses only to choose a sound and light up the live keyboard. Keys are never stored, sent, or turned into text (the opt-in --trace-file logs only key IDs). Network use is only the optional update check; there is no account and no telemetry. Injected keystrokes are ignored by default.",
             ),
             (
                 "HOW IT IS BUILT",
@@ -2146,4 +2551,426 @@ impl Ui {
         self.gfx.stroke_round(g, RectF::new(db.x + 0.5, db.y + 0.5, db.w - 1.0, db.h - 1.0), 9.5, if done_hot { C_BORDER_HI } else { 0x343C4E }, 1.0);
         self.gfx.text(g, "Close", db, 10.8, true, if done_hot { C_TEXT } else { C_TEXT_SOFT }, Align::Center, true);
     }
+
+    fn paint_update_modal(&mut self, g: GpGraphics, l: &Layout, accent: u32) {
+        let m = l.update_modal;
+        self.gfx.fill_rect(g, RectF::new(0.0, 0.0, l.w + 2.0, l.h + 2.0), a(0x050609, 0xC7));
+        self.gfx.fill_round(g, RectF::new(m.x, m.y + 9.0, m.w, m.h), 18.0, a(0x000000, 0x66));
+        self.gfx.fill_round_gradient(g, m, 18.0, 0x1D212C, 0x161921);
+        self.gfx.stroke_round(g, RectF::new(m.x + 0.5, m.y + 0.5, m.w - 1.0, m.h - 1.0), 17.5, mix_rgb(C_BORDER_HI, accent, 0.18), 1.2);
+
+        let pad = 28.0;
+        let tx = m.x + pad;
+        let tw = m.w - pad * 2.0;
+        self.gfx.text(g, "Update available", RectF::new(tx, m.y + 20.0, tw - 48.0, 32.0), 20.0, true, C_TEXT, Align::Near, true);
+
+        let state = self.update_snapshot();
+        let (version, notes, page) = match &state {
+            UpdateState::Available(info) => (info.version.clone(), info.notes.clone(), info.page.clone()),
+            _ => (String::new(), String::new(), String::new()),
+        };
+        let body = if version.is_empty() {
+            "This update is no longer available.".to_string()
+        } else {
+            format!("Clackwave {version} is available. You have {APP_VERSION}.")
+        };
+        self.gfx.text_ellipsis(g, &body, RectF::new(tx, m.y + 58.0, tw, 20.0), 12.0, false, C_TEXT_SOFT, Align::Near, true);
+        self.gfx.fill_rect(g, RectF::new(tx, m.y + 84.0, tw, 1.0), a(0xFFFFFF, 0x2A));
+
+        // Release notes as plain text (1-3 lines), or the release page when empty.
+        let notes_text = if notes.trim().is_empty() { page } else { notes };
+        let lines = self.gfx.wrap_lines(g, &notes_text, 10.4, false, tw);
+        let mut y = m.y + 100.0;
+        for line in lines.iter().filter(|line| !line.trim().is_empty()).take(3) {
+            self.gfx.text_ellipsis(g, line, RectF::new(tx, y, tw, 16.0), 10.4, false, C_MUTED, Align::Near, true);
+            y += 16.0;
+        }
+
+        // Corner close button, same shape as the credits dialog.
+        let cr = l.update_modal_close;
+        let close_hot = self.hover == Target::UpdateClose || self.hover == Target::UpdateLater;
+        self.gfx.fill_circle(g, cr.cx(), cr.cy(), 15.0, if close_hot { 0x323A4C } else { 0x252B39 });
+        self.gfx.stroke_circle(g, cr.cx(), cr.cy(), 15.0, if close_hot { a(accent, 150) } else { 0x3A4254 }, 1.0);
+        let xc = if close_hot { C_TEXT } else { C_MUTED };
+        self.gfx.line(g, cr.cx() - 4.3, cr.cy() - 4.3, cr.cx() + 4.3, cr.cy() + 4.3, xc, 1.6);
+        self.gfx.line(g, cr.cx() + 4.3, cr.cy() - 4.3, cr.cx() - 4.3, cr.cy() + 4.3, xc, 1.6);
+
+        self.gfx.fill_rect(g, RectF::new(m.x + pad, m.bottom() - 72.0, tw, 1.0), a(0xFFFFFF, 0x1E));
+        // Same rule as the install guard: only claim verification when a usable checksum exists.
+        let has_checksum = match &state {
+            UpdateState::Available(info) => info
+                .asset_for_platform()
+                .and_then(|asset| valid_sha256(asset.sha256.as_deref()))
+                .is_some(),
+            _ => false,
+        };
+        let foot = if has_checksum { "SHA-256 verified before install." } else { "No SHA-256 published." };
+        self.gfx.text_ellipsis(g, foot, RectF::new(tx, m.bottom() - 52.0, (tw - 380.0).max(60.0), 16.0), 8.8, false, C_DIM, Align::Near, true);
+
+        let lb = l.update_modal_later;
+        let later_hot = self.hover == Target::UpdateLater;
+        self.gfx.fill_round(g, lb, 10.0, if later_hot { 0x2C3345 } else { 0x242A38 });
+        self.gfx.stroke_round(g, RectF::new(lb.x + 0.5, lb.y + 0.5, lb.w - 1.0, lb.h - 1.0), 9.5, if later_hot { C_BORDER_HI } else { 0x343C4E }, 1.0);
+        self.gfx.text(g, "Later", lb, 10.8, true, if later_hot { C_TEXT } else { C_TEXT_SOFT }, Align::Center, true);
+
+        if let UpdateState::Available(info) = &state {
+            let sb = l.update_modal_skip;
+            let skip_hot = self.hover == Target::UpdateSkip;
+            self.gfx.fill_round(g, sb, 10.0, if skip_hot { 0x2C3345 } else { 0x242A38 });
+            self.gfx.stroke_round(g, RectF::new(sb.x + 0.5, sb.y + 0.5, sb.w - 1.0, sb.h - 1.0), 9.5, if skip_hot { C_BORDER_HI } else { 0x343C4E }, 1.0);
+            self.gfx.text(g, "Skip this version", sb, 10.0, true, if skip_hot { C_TEXT } else { C_TEXT_SOFT }, Align::Center, true);
+
+            // Same rule as the install guard: never offer an install that cannot succeed.
+            if install_ready(info) {
+                let nb = l.update_modal_now;
+                let now_hot = self.hover == Target::UpdateNow;
+                let stop = shade(accent, if now_hot { 0.14 } else { 0.05 });
+                let sbot = shade(accent, if now_hot { 0.02 } else { -0.08 });
+                self.gfx.fill_round_gradient(g, nb, 10.2, stop, sbot);
+                self.gfx.stroke_round(
+                    g,
+                    RectF::new(nb.x + 0.6, nb.y + 0.6, nb.w - 1.2, nb.h - 1.2),
+                    9.6,
+                    a(mix_rgb(accent, 0xFFFFFF, 0.35), if now_hot { 160 } else { 80 }),
+                    1.0,
+                );
+                self.gfx.text(g, "Update now", nb, 10.8, true, text_on(accent), Align::Center, true);
+            }
+        }
+    }
 }
+
+// ---------------------------------------------------------------------------
+// Update workers
+// ---------------------------------------------------------------------------
+
+/// True when the last successful check is old enough (or never ran).
+fn auto_check_due(last_check: u64) -> bool {
+    if last_check == 0 {
+        return true;
+    }
+    let now = update::now_unix();
+    now < last_check || now - last_check >= update::CHECK_INTERVAL_SECS
+}
+
+/// Worker-side state change (never touches Ui or Settings).
+fn set_shared_update_state(state: &Mutex<UpdateState>, next: UpdateState) {
+    match state.lock() {
+        Ok(mut guard) => *guard = next,
+        Err(poisoned) => *poisoned.into_inner() = next,
+    }
+}
+
+/// WM_APP_UPDATE wparam codes posted by the updater workers.
+const UPDATE_POST_CHANGED: usize = 0;
+/// The setup loader exited without installing (the UAC prompt was declined).
+const UPDATE_POST_NOT_STARTED: usize = 1;
+
+fn post_update_message(hwnd: isize, code: usize) {
+    unsafe {
+        PostMessageW(hwnd as HWND, WM_APP_UPDATE, code, 0);
+    }
+}
+
+/// How long the setup loader gets after exiting 0 before we conclude that nothing
+/// was installed (the UAC prompt was declined). The installer itself waits at most
+/// 6 seconds for a running Clackwave to close before installing.
+const INSTALL_START_GRACE: Duration = Duration::from_secs(10);
+
+/// Upper bound for the installer process. A setup stuck for minutes must not leave
+/// the updater buttons disabled forever.
+const INSTALL_WAIT_LIMIT: Duration = Duration::from_secs(5 * 60);
+
+/// Waits for `child` up to `limit`; None means the limit was reached first.
+fn wait_for_child(
+    child: &mut std::process::Child,
+    limit: Duration,
+) -> std::io::Result<Option<std::process::ExitStatus>> {
+    let start = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Ok(Some(status));
+        }
+        if start.elapsed() >= limit {
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+}
+
+/// Marker in %TEMP% for an install in flight. A setup that fails after closing
+/// Clackwave is then reported on the next start instead of failing silently.
+const UPDATE_MARKER_NAME: &str = "Clackwave-update.pending";
+
+fn update_marker_path() -> PathBuf {
+    std::env::temp_dir().join(UPDATE_MARKER_NAME)
+}
+
+fn write_update_marker(version: &str, installer: &std::path::Path) -> std::io::Result<()> {
+    std::fs::write(update_marker_path(), format!("{version}\n{}\n", installer.display()))
+}
+
+/// True when `path` is a file this app wrote for an update: an absolute path
+/// directly inside the system temp folder whose name is the pending marker or a
+/// `Clackwave-update-*.exe` installer. The marker is plain text in a shared folder,
+/// so anything else must be ignored (and never deleted).
+fn is_update_file(path: &std::path::Path) -> bool {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    let known_name = name == UPDATE_MARKER_NAME
+        || (name.starts_with("Clackwave-update-") && name.ends_with(".exe"));
+    if !known_name || !path.is_absolute() {
+        return false;
+    }
+    // Lexical parent comparison rejects ".." tricks and subfolders of the temp dir.
+    path.parent() == Some(std::env::temp_dir().as_path())
+}
+
+fn parse_update_marker(text: &str) -> Option<(String, PathBuf)> {
+    let mut lines = text.lines();
+    let version = lines.next()?.trim();
+    let installer = lines.next()?.trim();
+    if version.is_empty() || installer.is_empty() {
+        return None;
+    }
+    let installer = PathBuf::from(installer);
+    if !is_update_file(&installer) {
+        return None;
+    }
+    Some((version.to_string(), installer))
+}
+
+/// Consumes the marker at startup. Returns the version when the previous install
+/// did not apply; leftover files of a successful update are removed silently.
+fn take_pending_update() -> Option<String> {
+    let text = std::fs::read_to_string(update_marker_path()).ok()?;
+    let _ = std::fs::remove_file(update_marker_path());
+    let (version, installer) = parse_update_marker(&text)?;
+    let _ = std::fs::remove_file(installer);
+    if update::is_newer(&version, APP_VERSION) {
+        Some(version)
+    } else {
+        None
+    }
+}
+
+/// Best-effort removal of the downloaded installer and the pending marker.
+fn discard_update_files(installer: &std::path::Path) {
+    let _ = std::fs::remove_file(installer);
+    let _ = std::fs::remove_file(update_marker_path());
+}
+
+fn snapshot_shared_update_state(state: &Mutex<UpdateState>) -> UpdateState {
+    match state.lock() {
+        Ok(guard) => guard.clone(),
+        Err(poisoned) => poisoned.into_inner().clone(),
+    }
+}
+
+/// Returns the checksum when it is a full SHA-256 hex digest. Both the install
+/// guard and the update dialog footer use this, so they never disagree.
+fn valid_sha256(sha: Option<&str>) -> Option<&str> {
+    let sha = sha?;
+    if sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Some(sha)
+    } else {
+        None
+    }
+}
+
+/// True when an install has a chance to succeed: the release has an asset for this
+/// platform and a full SHA-256 digest to verify it with.
+fn install_ready(info: &UpdateInfo) -> bool {
+    info.asset_for_platform()
+        .is_some_and(|asset| valid_sha256(asset.sha256.as_deref()).is_some())
+}
+
+/// Saves the verified installer in %TEMP% and returns its path (never overwrites).
+fn write_update_file(version: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+    use std::io::Write;
+    let dir = std::env::temp_dir();
+    let base = format!("Clackwave-update-{version}");
+    let stamp = update::now_unix();
+    for attempt in 0..100 {
+        let name = if attempt == 0 { format!("{base}.exe") } else { format!("{base}-{stamp}-{attempt}.exe") };
+        let path = dir.join(name);
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                file.write_all(bytes).map_err(|e| format!("Could not save the update: {e}"))?;
+                return Ok(path);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Could not save the update: {e}")),
+        }
+    }
+    Err("Could not save the update: too many leftover files in the temp folder".to_string())
+}
+
+/// Downloads, verifies and runs the installer. Runs off the UI thread and only
+/// touches the shared state and WM_APP_UPDATE (never Ui, Settings or UI_PTR).
+fn run_update_install(state: Arc<Mutex<UpdateState>>, hwnd: isize, info: UpdateInfo, exe_dir: String) {
+    let fail = |message: String| {
+        set_shared_update_state(&state, UpdateState::Failed(message));
+        post_update_message(hwnd, UPDATE_POST_CHANGED);
+    };
+    let Some(asset) = info.asset_for_platform() else {
+        fail("No installer is published for this release".to_string());
+        return;
+    };
+    let checksum = match valid_sha256(asset.sha256.as_deref()) {
+        Some(sha) => sha.to_string(),
+        None => {
+            fail("No checksum published for this release".to_string());
+            return;
+        }
+    };
+    let bytes = match update::http_get(&asset.url, update::MAX_DOWNLOAD_BYTES) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            fail(e);
+            return;
+        }
+    };
+    if !update::sha256_hex(&bytes).eq_ignore_ascii_case(&checksum) {
+        fail("Checksum mismatch".to_string());
+        return;
+    }
+    let installer = match write_update_file(&info.version, &bytes) {
+        Ok(path) => path,
+        Err(e) => {
+            fail(e);
+            return;
+        }
+    };
+    // Track the attempt: a setup that closes Clackwave and then fails leaves a
+    // marker, which the next start turns into a message. A successful install is
+    // cleaned up silently by the new version when it starts.
+    let _ = write_update_marker(&info.version, &installer);
+    set_shared_update_state(&state, UpdateState::Installing(info.clone()));
+    post_update_message(hwnd, UPDATE_POST_CHANGED);
+    let mode = if win::installed_for_all_users() { "/ALLUSERS" } else { "/CURRENTUSER" };
+    let log_path = std::env::temp_dir().join("Clackwave-update.log");
+    let args = [
+        "/VERYSILENT".to_string(),
+        "/SUPPRESSMSGBOXES".to_string(),
+        "/NORESTART".to_string(),
+        "/SP-".to_string(),
+        "/NOCANCEL".to_string(),
+        "/LAUNCH=1".to_string(),
+        format!("/DIR={exe_dir}"),
+        mode.to_string(),
+        format!("/LOG={}", log_path.display()),
+    ];
+    // Spawn the installer directly (never through cmd.exe); it closes this app
+    // during PrepareToInstall when it proceeds, so do not quit here.
+    let mut child = match std::process::Command::new(&installer).args(&args).spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            discard_update_files(&installer);
+            fail(format!("Could not start the installer: {e}"));
+            return;
+        }
+    };
+    // The setup loader exits 0 both when the real setup started (possibly elevated
+    // through UAC) and when the UAC prompt was declined. The installer closes
+    // Clackwave in PrepareToInstall when it proceeds, so if this process is still
+    // alive after a grace period, nothing was installed.
+    match wait_for_child(&mut child, INSTALL_WAIT_LIMIT) {
+        Ok(Some(status)) if status.code() == Some(0) => {
+            std::thread::sleep(INSTALL_START_GRACE);
+            let still_installing = matches!(snapshot_shared_update_state(&state), UpdateState::Installing(_));
+            if still_installing {
+                // Clean up before publishing Available, so a fast retry cannot race the deletes.
+                discard_update_files(&installer);
+                set_shared_update_state(&state, UpdateState::Available(info));
+                post_update_message(hwnd, UPDATE_POST_NOT_STARTED);
+            }
+        }
+        Ok(Some(status)) => {
+            discard_update_files(&installer);
+            fail(format!("Update cancelled (setup exit {})", status.code().unwrap_or(-1)));
+        }
+        Ok(None) => {
+            // The installer hung: kill and reap it (it still holds the Inno mutex)
+            // before unblocking the UI, instead of leaving it running forever.
+            let _ = child.kill();
+            let _ = child.wait();
+            discard_update_files(&installer);
+            set_shared_update_state(&state, UpdateState::Available(info));
+            post_update_message(hwnd, UPDATE_POST_NOT_STARTED);
+        }
+        Err(e) => {
+            discard_update_files(&installer);
+            fail(format!("Could not wait for the installer: {e}"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_marker_round_trips_and_rejects_garbage() {
+        let installer = std::env::temp_dir().join("Clackwave-update-9.9.9.exe");
+        let text = format!("9.9.9\n{}\n", installer.display());
+        let (version, path) = parse_update_marker(&text).unwrap();
+        assert_eq!(version, "9.9.9");
+        assert_eq!(path, installer);
+        assert!(parse_update_marker("").is_none());
+        assert!(parse_update_marker("1.2.3\n").is_none());
+        assert!(parse_update_marker("\nC:\\temp\\x.exe").is_none());
+        // Planted paths outside our temp files are ignored instead of deleted later.
+        assert!(parse_update_marker("9.9.9\nC:\\Windows\\System32\\cmd.exe\n").is_none());
+        assert!(parse_update_marker("9.9.9\nClackwave-update-9.9.9.exe\n").is_none());
+    }
+
+    #[test]
+    fn update_marker_only_accepts_our_temp_files() {
+        let temp = std::env::temp_dir();
+        assert!(is_update_file(&temp.join("Clackwave-update-1.2.3.exe")));
+        assert!(is_update_file(&temp.join("Clackwave-update-1.2.3-1700000000-2.exe")));
+        assert!(is_update_file(&temp.join(UPDATE_MARKER_NAME)));
+        assert!(!is_update_file(std::path::Path::new("Clackwave-update-1.2.3.exe")));
+        assert!(!is_update_file(&temp.join("evil.exe")));
+        assert!(!is_update_file(&temp.join("Clackwave-update-1.2.3.exe.txt")));
+        assert!(!is_update_file(&temp.join("sub").join("Clackwave-update-1.2.3.exe")));
+        assert!(!is_update_file(&temp.join("..").join("Clackwave-update-1.2.3.exe")));
+        if let Some(parent) = temp.parent() {
+            assert!(!is_update_file(&parent.join("Clackwave-update-1.2.3.exe")));
+        }
+    }
+
+    #[test]
+    fn install_needs_an_asset_and_a_valid_checksum() {
+        let sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let asset = |sha256: Option<&str>| update::UpdateAsset {
+            name: "Clackwave-1.2.1-Setup-x64.exe".into(),
+            url: "https://github.com/sergio-bc/Clackwave".into(),
+            sha256: sha256.map(str::to_string),
+            size: None,
+        };
+        let mut info = UpdateInfo { version: "1.2.1".into(), ..UpdateInfo::default() };
+        assert!(!install_ready(&info));
+        info.windows = Some(asset(None));
+        info.linux = Some(asset(None));
+        assert!(!install_ready(&info));
+        info.windows = Some(asset(Some("abc")));
+        info.linux = Some(asset(Some("abc")));
+        assert!(!install_ready(&info));
+        info.windows = Some(asset(Some(sha)));
+        info.linux = Some(asset(Some(sha)));
+        assert!(install_ready(&info));
+    }
+
+    #[test]
+    fn update_checksum_guard_matches_the_footer_rule() {
+        let good = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        assert_eq!(valid_sha256(Some(good)), Some(good));
+        assert!(valid_sha256(Some(&good[..63])).is_none());
+        assert!(valid_sha256(Some("sha256:AA")).is_none());
+        assert!(valid_sha256(None).is_none());
+    }
+}
+

@@ -82,11 +82,14 @@ if (-not $SkipProjectZip) {
     $projDir = Join-Path $stageRoot "project\$projName"
     Reset-Dir $projDir
 
-    foreach ($f in @('Cargo.toml', 'Cargo.lock', 'build.rs', '.gitignore', 'README.md', 'HANDOFF.md', 'CREDITS.md', 'LICENSE')) {
+    # HANDOFF.md lives in docs\ (copied with the docs folder below).
+    foreach ($f in @('Cargo.toml', 'Cargo.lock', 'build.rs', '.gitignore', 'README.md', 'CREDITS.md', 'LICENSE')) {
         if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) (Join-Path $projDir $f) }
         else { Write-Warning "project file missing from workspace: $f" }
     }
     Copy-To (Join-Path $root '.cargo') (Join-Path $projDir '.cargo')
+    # Keep the CI workflows (release.yml etc.) in the project ZIP.
+    Copy-To (Join-Path $root '.github') (Join-Path $projDir '.github')
     Copy-To (Join-Path $root 'src') (Join-Path $projDir 'src')
     Copy-To (Join-Path $root 'config') (Join-Path $projDir 'config')
     Copy-To (Join-Path $root 'scripts') (Join-Path $projDir 'scripts')

@@ -12,9 +12,10 @@ Version **1.2.1** · [github.com/sergio-bc/Clackwave](https://github.com/sergio-
 - **System-wide keyboard sounds** - every key you press plays a switch sound, in any application.
 - **33 embedded sound packs** - 21 original Mechvibes packs plus 12 "Laptop ..." packs made from a CC0 MacBook Pro 2018 recording by khenshom (Freesound 565645).
 - **Live on-screen keyboard** - press keys or click keycaps to play them, and "Hear preview" the current pack.
-- **Three-page UI** - a sidebar with Home, Settings and About. Home holds the live keyboard and the sound pack grid; Settings has volume, pack selection, start with Windows and administrator mode; About shows the version and a key-press counter.
+- **Three-page UI** - a sidebar with Home, Settings and About. Home holds the live keyboard and the sound pack grid; Settings has volume, pack selection, start with Windows, administrator mode and updates; About shows the version and a key-press counter.
 - **Administrator mode (optional)** - relaunches Clackwave elevated so sounds also play when you type into elevated windows.
 - **Tray-first on Windows** - Clackwave keeps running in the notification area.
+- **In-app updates (Windows)** - Clackwave checks GitHub for a newer release at startup (at most once a day) and can install it from the Settings > Updates card, after verifying the download's SHA-256. The automatic check can be turned off there.
 - **Native and lightweight** - Win32 + GDI+ UI and WASAPI audio on Windows; a pure-Rust X11 port on Linux (x11rb, XDG autostart, no GTK or Qt).
 
 ## Platforms
