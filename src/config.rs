@@ -26,6 +26,10 @@ pub struct Settings {
     pub language: Language,
     /// Total key presses heard by Clackwave, persisted coarsely (never written per key).
     pub key_presses: u64,
+    /// Unix time of the last successful update check (0 = never checked).
+    pub last_update_check: u64,
+    /// Version the user chose to skip (empty = none).
+    pub dismissed_version: String,
 }
 
 impl Default for Settings {
@@ -38,6 +42,8 @@ impl Default for Settings {
             close_hint_shown: false,
             language: Language::Auto,
             key_presses: 0,
+            last_update_check: 0,
+            dismissed_version: String::new(),
         }
     }
 }
@@ -112,6 +118,12 @@ pub fn parse_settings(text: &str) -> Settings {
                     s.key_presses = v;
                 }
             }
+            "last_update_check" => {
+                if let Ok(v) = value.parse::<u64>() {
+                    s.last_update_check = v;
+                }
+            }
+            "dismissed_version" => s.dismissed_version = value.to_string(),
             _ => {}
         }
     }
@@ -131,14 +143,16 @@ fn parse_bool(value: &str, fallback: bool) -> bool {
 
 pub fn format_settings(s: &Settings) -> String {
     format!(
-        "# Clackwave settings (plain text; safe to edit while the app is closed)\nversion=1\npack={}\nvolume={}\nmuted={}\nstart_with_windows={}\nclose_hint_shown={}\nlanguage={}\nkey_presses={}\n",
+        "# Clackwave settings (plain text; safe to edit while the app is closed)\nversion=1\npack={}\nvolume={}\nmuted={}\nstart_with_windows={}\nclose_hint_shown={}\nlanguage={}\nkey_presses={}\nlast_update_check={}\ndismissed_version={}\n",
         s.pack_id,
         s.volume.min(100),
         s.muted as u8,
         s.start_with_windows as u8,
         s.close_hint_shown as u8,
         s.language.as_setting(),
-        s.key_presses
+        s.key_presses,
+        s.last_update_check,
+        s.dismissed_version
     )
 }
 
@@ -187,6 +201,8 @@ mod tests {
             close_hint_shown: true,
             language: Language::Spanish,
             key_presses: 1234,
+            last_update_check: 1_700_000_000,
+            dismissed_version: "1.2.0".into(),
         };
         assert!(format_settings(&s).contains("\nlanguage=spanish\n"));
         assert_eq!(parse_settings("version=1\nlanguage=en\n").language, Language::English);
@@ -259,11 +275,11 @@ mod tests {
     fn save_load_round_trip_and_overwrite() {
         let base = std::env::temp_dir().join(format!("clackwave-settings-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
-        let s = Settings { pack_id: "topre".into(), volume: 88, muted: true, start_with_windows: false, close_hint_shown: true, language: Language::English, key_presses: 42 };
+        let s = Settings { pack_id: "topre".into(), volume: 88, muted: true, start_with_windows: false, close_hint_shown: true, language: Language::English, key_presses: 42, last_update_check: 0, dismissed_version: String::new() };
         save_settings(&base, &s).unwrap();
         assert_eq!(load_settings(&base), s);
         // Second save replaces the existing file and leaves no temp file behind.
-        let s2 = Settings { pack_id: "black".into(), volume: 10, muted: false, start_with_windows: true, close_hint_shown: false, language: Language::Auto, key_presses: 7 };
+        let s2 = Settings { pack_id: "black".into(), volume: 10, muted: false, start_with_windows: true, close_hint_shown: false, language: Language::Auto, key_presses: 7, last_update_check: 123, dismissed_version: "1.0.0".into() };
         save_settings(&base, &s2).unwrap();
         assert_eq!(load_settings(&base), s2);
         assert!(!base.join("settings.ini.tmp").exists());
