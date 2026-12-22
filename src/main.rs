@@ -7,6 +7,7 @@ mod layout;
 mod packs;
 mod ring;
 mod trace;
+mod update;
 
 // Windows (Win32 + WASAPI + GDI+) backend.
 #[cfg(windows)]
@@ -60,6 +61,9 @@ struct Cli {
     shot: Option<PathBuf>,
     shot_page: Option<String>,
     elevated_relaunch: bool,
+    check_update: bool,
+    update_url: Option<String>,
+    no_update_check: bool,
     version: bool,
     help: bool,
 }
@@ -95,6 +99,12 @@ fn parse_cli() -> Result<Cli, String> {
                 cli.shot_page = Some(v);
             }
             "--elevated-relaunch" => cli.elevated_relaunch = true,
+            "--check-update" => cli.check_update = true,
+            "--update-url" => {
+                let v = args.next().ok_or("--update-url needs a URL")?;
+                cli.update_url = Some(v);
+            }
+            "--no-update-check" => cli.no_update_check = true,
             other => return Err(format!("unknown option: {other}")),
         }
     }
@@ -129,6 +139,9 @@ fn print_help() {
          \t--shot <file>         Testing: render one frame offscreen to a PNG and exit (no window shown)\n\
          \t--shot-page <name>    With --shot: page to render (home, settings, about, credits)\n\
          \t--elevated-relaunch   Internal: wait for the previous instance to exit (admin restart)\n\
+         \t--check-update        Check GitHub for a newer release, print the result and exit\n\
+         \t--update-url <url>    With --check-update: read the manifest from <url> instead\n\
+         \t--no-update-check     Do not check for updates automatically at startup\n\
          \t--allow-injected      Testing only: also listen to software-injected keystrokes\n\
          \t--version             Print the version and exit\n\
          \t--help                Print this help and exit\n\
@@ -216,6 +229,38 @@ fn main() {
     if cli.help {
         print_help();
         return;
+    }
+    if cli.check_update {
+        // Runs before any window/audio/X11 setup so it works headless.
+        match update::check_for_update(win::APP_VERSION, cli.update_url.as_deref()) {
+            Ok((info, newer)) => {
+                let mut lines = vec![
+                    format!("current={}", win::APP_VERSION),
+                    format!("latest={}", info.version),
+                    format!("update_available={}", newer as u8),
+                    format!("page={}", info.page),
+                ];
+                if let Some(asset) = info.asset_for_platform() {
+                    lines.push(format!("download={}", asset.url));
+                    if let Some(sha) = &asset.sha256 {
+                        lines.push(format!("sha256={sha}"));
+                    }
+                }
+                if let Some(path) = &cli.report {
+                    if let Err(e) = std::fs::write(path, lines.join("\n") + "\n") {
+                        eprintln!("Clackwave: cannot write {}: {e}", path.display());
+                    }
+                }
+                for line in &lines {
+                    println!("{line}");
+                }
+                std::process::exit(if newer { 2 } else { 0 });
+            }
+            Err(e) => {
+                eprintln!("Clackwave: update check failed: {e}");
+                std::process::exit(1);
+            }
+        }
     }
 
     let tracer = match &cli.trace_file {
