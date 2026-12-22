@@ -386,8 +386,8 @@ pub fn release_from_api(json: &str) -> Option<UpdateInfo> {
 pub fn manifest_from_json(json: &str) -> Option<UpdateInfo> {
     let root = parse_json(json)?;
     let version = root.get("version").or_else(|| root.get("tag_name"))?.as_str().map(str::to_string);
-    let notes = root.get("notes").or_else(|| root.get("body"))?.as_str().map(str::to_string);
-    let page = root.get("page").or_else(|| root.get("html_url"))?.as_str().map(str::to_string);
+    let notes = root.get("notes").or_else(|| root.get("body")).and_then(Json::as_str).map(str::to_string);
+    let page = root.get("page").or_else(|| root.get("html_url")).and_then(Json::as_str).map(str::to_string);
     let mut assets = Vec::new();
     for (platform, name) in [("windows", "Clackwave-Setup-x64.exe"), ("linux", "Clackwave-linux-x64.deb")] {
         let Some(entry) = root.get(platform) else { continue };
@@ -460,8 +460,10 @@ impl Sha256 {
             compress(&mut self.state, &block);
             data = tail;
         }
-        self.block[..data.len()].copy_from_slice(data);
-        self.block_len = data.len();
+        if !data.is_empty() {
+            self.block[..data.len()].copy_from_slice(data);
+            self.block_len = data.len();
+        }
     }
 
     pub fn finish(mut self) -> [u8; 32] {
