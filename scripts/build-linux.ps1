@@ -3,7 +3,8 @@
 #   dist\Clackwave-<ver>-linux-x64.deb      Debian package (assembled in pure Python)
 #
 # Cross compilation uses the Rust target x86_64-unknown-linux-gnu (glibc 2.28) and the Zig C
-# compiler as linker driver through D:\Tools\zig\zigcc.exe (see README-LINUX notes in HANDOFF.md).
+# compiler as linker driver through zigcc.exe (D:\Tools\zig on PCs with a D: drive; on a D:-less
+# PC it is compiled into temp\zigcc from scripts\linux\zigcc.rs). See the Linux notes in HANDOFF.md.
 # The Linux binary cannot be executed on this Windows host; run `clackwave --selftest` on Linux.
 #
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-linux.ps1 [-SkipBuild]
@@ -14,14 +15,43 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-# ---- environment (D:-only toolchain) ----
-$env:CARGO_HOME = 'D:\Tools\rust\cargo'
-$env:RUSTUP_HOME = 'D:\Tools\rust\rustup'
-$env:TEMP = 'D:\Temp'
-$env:TMP = 'D:\Temp'
-$env:PATH = "D:\Tools\rust\cargo\bin;D:\Tools\w64devkit-sfx\w64devkit\bin;$env:PATH"
-$env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = 'D:\Tools\rust\rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained\x86_64-w64-mingw32-gcc.exe'
-$zigcc = 'D:\Tools\zig\zigcc.exe'
+# ---- environment: D: toolchain when the drive exists, otherwise locally installed tools ----
+$hasD = [System.IO.Directory]::Exists('D:\')
+if ($hasD) {
+    $env:CARGO_HOME = 'D:\Tools\rust\cargo'
+    $env:RUSTUP_HOME = 'D:\Tools\rust\rustup'
+    $env:TEMP = 'D:\Temp'
+    $env:TMP = 'D:\Temp'
+    $env:PATH = "D:\Tools\rust\cargo\bin;D:\Tools\w64devkit-sfx\w64devkit\bin;$env:PATH"
+    $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = 'D:\Tools\rust\rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained\x86_64-w64-mingw32-gcc.exe'
+    $zigcc = 'D:\Tools\zig\zigcc.exe'
+} else {
+    # PC without a D: drive: use cargo from %USERPROFILE%\.cargo and winget-installed tools.
+    $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+    if ((Test-Path $cargoBin) -and -not (Get-Command cargo -ErrorAction SilentlyContinue)) { $env:PATH = "$cargoBin;$env:PATH" }
+    $pkgRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+    if (-not $env:CLACKWAVE_ZIG_EXE) {
+        $zigExe = Get-ChildItem -Path $pkgRoot -Directory -Filter 'zig.zig_*' -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ChildItem -Path $_.FullName -Recurse -Filter 'zig.exe' -ErrorAction SilentlyContinue } |
+            Select-Object -First 1
+        if ($zigExe) { $env:CLACKWAVE_ZIG_EXE = $zigExe.FullName }
+    }
+    if (-not $env:CLACKWAVE_ZIG_EXE) { throw 'zig.exe not found (install with: winget install zig.zig)' }
+    $mingwGcc = Get-ChildItem -Path $pkgRoot -Directory -Filter 'BrechtSanders.WinLibs*' -ErrorAction SilentlyContinue |
+        ForEach-Object { Get-ChildItem -Path $_.FullName -Recurse -Filter 'gcc.exe' -ErrorAction SilentlyContinue } |
+        Where-Object { $_.DirectoryName -match 'mingw64\\bin$' } | Select-Object -First 1
+    if ($mingwGcc) { $env:PATH = "$($mingwGcc.DirectoryName);$env:PATH" }
+    $pyExe = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Programs\Python') -Recurse -Filter 'python.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pyExe) { $env:PATH = "$($pyExe.DirectoryName);$env:PATH" }
+    $zigcc = Join-Path $root 'temp\zigcc\zigcc.exe'
+    if (-not (Test-Path $zigcc)) {
+        $rustc = Get-Command rustc -ErrorAction SilentlyContinue
+        if (-not $rustc) { throw "rustc not found, cannot compile zigcc.rs to $zigcc" }
+        New-Item -ItemType Directory -Force -Path (Split-Path $zigcc) | Out-Null
+        & $rustc.Source -O -o $zigcc (Join-Path $root 'scripts\linux\zigcc.rs')
+        if ($LASTEXITCODE -ne 0) { throw "Failed to compile zigcc.rs (exit $LASTEXITCODE)" }
+    }
+}
 if (-not (Test-Path $zigcc)) { throw "Zig cc wrapper missing: $zigcc (see HANDOFF.md Linux cross-build notes)" }
 $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER = $zigcc
 
